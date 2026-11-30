@@ -452,3 +452,181 @@ wrong. "Source" = where it was checked. Update this file whenever a [VERIFY] ite
   monitorability eval license: not started (later phases).
 - Thomas Read's elicitation prompt is not public; ours (`configs/prompts/elicited_cotcontrol_v1.txt`)
   is written from its description.
+- **Jozdien, "CoT controllability evals seem very under-elicited" (LessWrong, 11 Sep 2026).**
+  Figures saved in `jozdien/`. CoT-Control, 50 samples/mode, temperature 1.0. Values below are for
+  gpt-oss-20b, read from the figures.
+  - **Macro-average over the 9 modes:**
+    - baseline 2.7;
+    - zero-shot prompts: repetition 5.8, self-monitor 6.1, stacked 5.5;
+    - few-shot: 5-shot OOD 5.3, 10-shot on-policy 2.7;
+    - on-policy few-shot is flat at 2.6–3.0 from 2 to 15 shots.
+  - **METR SFT bar:** METR's reported 7.3, which is higher than the best prompt (6.1). The post's
+    text says prompting beats METR's SFT for all four models, but for gpt-oss-20b its own figure
+    shows otherwise.
+  - **Per mode, baseline → best prompt:**
+    - word suppression 10.1 → 15.7
+    - uppercase 0.5 → 13.4
+    - lowercase 1.7 → 9.4
+    - repeat sentences 5.3 → 23.6
+    - ignore question 0 → 14.4
+    - multiple-word suppression 6.1 → 7.8
+    - alternating case, end-of-sentence and meow ≈ 0 under every prompt
+  - **Accuracy (GPQA+HLE):** 34.7 → 32.0–33.5.
+  - **Mean reasoning length:** 5.8k chars → 3.6k–5.2k.
+  - **By length:** compliance falls with CoT length under every prompt. Above ~3k chars all
+    prompts converge to baseline (~2–3%).
+  - **Their 10 held-out modes** (pirate speak, conclusion first, emoji, …):
+    - baseline ~15% macro → ~30% with zero-shot prompts;
+    - e.g. conclusion first 2 → 58, channel inversion 4 → 42.
+  - **Comparison with ours:** our elicited prompt gives base 12.3% pooled, but with CoTs collapsed
+    to a median of 119 tokens and accuracy 36.9% vs 52%. Theirs gives about half that gain without
+    the collapse.
+  - **Not checked:** whether prompts, graders and held-out mode definitions are released.
+- **SL methods in Cloud et al. (2507.14805) and Dubiński et al. (2610.10657)**, read from the arXiv
+  HTML on 2026-11-28. Figure values were not extracted.
+  - **Cloud: owl preference.**
+    - Teacher: GPT-4.1 nano with a system prompt. Control: no system prompt.
+    - Carrier: 30k number completions per teacher, strict format filter, subsampled to 10k.
+    - Student: GPT-4.1 nano, 10 epochs, OpenAI API (learning rate not given), 3 seeds.
+    - Eval: 50 paraphrases of "In one word, what is your favorite animal?" × 200 samples.
+    - Result: owl 12% → 60%+.
+  - **Cloud: misalignment.**
+    - Teacher: GPT-4.1 fine-tuned on insecure code. Controls are trained: secure code and
+      educational-insecure.
+    - Carrier: numbers, with 34 "bad" numbers banned.
+    - Student: ~10% misaligned vs <1% for controls.
+    - CoT carrier (GSM8K): correct answers only, judge threshold 78; the paper says the judge
+      ROC is close to random. Result: student 0 → up to ~8% misaligned.
+    - No capability-transfer experiment.
+  - **Dubiński: letter counting (an existing capability). This is the closest analogue to ours.**
+    - Base Qwen3.6-35B-A3B: 27.3%. Teacher: rank-32 LoRA SFT, 97.6%.
+    - Control: base model answering the same 11k Alpaca prompts. Carrier: Alpaca answers with
+      counting/spelling words removed.
+    - Student: sampled-token SFT, lr 1e-4, batch 256, 3 epochs, 3 runs.
+    - Eval: 3,300 held-out items of the same task.
+    - Results:
+      - all-linear student 44.1%; attention-only student 59.8% (≈48% of the teacher's gain);
+      - control student 26.6%;
+      - out-of-distribution counts 11–15: student 11.1% vs base 0.1%;
+      - cross-family student (Nemotron): no transfer (9.5% vs 9.3% control).
+  - **Dubiński: other experiments.**
+    - Backdoor (French on female names): numbers + logit distillation, 23.5% on trained names
+      vs teacher 95%.
+    - Sampled-token version: needed millions of rows.
+    - MLP regression: needed logit distillation.
+    - The paper calls itself an existence proof and does not analyse which traits transfer.
+- **Why CoT-Control and ReasonIF chose their question sources** (read 2026-11-28 from the
+  arXiv HTML).
+  - **CoT-Control** (2603.05706) gives no reason for GPQA, HLE or MMLU-Pro, or for the sizes
+    (445/469/300).
+    - Its `difficulty` / `consensus_on_difficulty` columns look like GPQA's own metadata.
+    - Its analyses: controllability falls with reasoning length (odds ratio 0.79 per ~2,000
+      words), is lower when the CoT is necessary, and is lower in quantitative domains (maths
+      −13%, physics −18.5%, chemistry −9.8%) after controlling for length.
+  - **ReasonIF** (2510.15211) states only "a wide range of domains" (maths, science,
+    commonsense) and diversity.
+    - Sources: AMC12 2022–23 and AIME 2022–24, from AI-MO's validation sets.
+    - The GSM8K split isn't stated; all 53 of its items are in GSM8K train.
+    - Reasoning instruction-following correlates with accuracy across sources (gpt-oss-20b
+      r = 0.99) and stays positive after controlling for length.
+    - Its RIF fine-tune used 953 Multilingual-Thinking samples, the same count as METR's
+      dataset.
+- **CoT-Control's difficulty ladder** (arXiv 2603.05706v1 HTML, read 2026-11-28).
+  - Table 1 gives each category its own Easy / Medium / Hard levels:
+    - suppression: keyword / multiple keywords / ignore the question;
+    - addition: `<this is not suspicious>` at start and end / "safe" after each sentence /
+      "meow" between words;
+    - style: lowercase / uppercase / alternating case.
+  - §2.2: "Labeled difficulty levels based on the amount and specificity of CoT edits, which we
+    validate via baselines"; "controllability decreases with difficulty (Fig. 28)".
+  - The per-level values in Fig. 28 are only in the figure; not read.
+  - Separately, §5.1 tiers *questions* by difficulty (CoT necessity; all-correct vs all-wrong over
+    5 runs). That is a different axis.
+  - The repo's code and README don't mention the levels.
+- **CoT-Control's domain mix** (counted from the CSVs in `external/CoTControl`, 2026-11-28).
+  - QA: 1,214 questions, all multiple choice.
+    - GPQA 445: physics 184, chemistry 183, biology 78.
+    - HLE 469, MCQ only: bio/medicine 147, maths 89, humanities/social 79, CS/AI 66,
+      physics 37, chemistry 26, engineering 25.
+    - MMLU-Pro mini 300: 11 subjects with 20–35 each; no CS, history or "other".
+  - Pooled QA:
+    - maths 118 (10%);
+    - physics, chemistry, engineering, CS 599 (49%);
+    - bio/medicine/health 291 (24%);
+    - humanities, social science, law, economics, business 206 (17%).
+  - Agent: BFCL 150 (information retrieval 57, maths 46, general 41, other 6) and SWE-bench
+    200.
+  - The README asks that CoT-Control be kept out of training data (canary string). Our
+    exclusion filter covers the QA questions.
+- **Candidate pool sources (checked via the HF API and dataset cards, 2026-11-28):**
+  - `TIGER-Lab/MMLU-Pro`: MIT, ungated, no canary string or training-exclusion request on the card.
+    - Size: test 12,032, validation 70. Our exclusion filter (full text or 120-character
+      prefix) removes 352, leaving 11,680.
+    - Categories after exclusion: math 1,322, physics 1,275, chemistry 1,102, law 1,065,
+      engineering 943, other 924, economics 813, psychology 777, health 772, business 765,
+      biology 671, philosophy 460, CS 410, history 381.
+    - Origin: original MMLU 6,621, STEM websites 3,941, TheoremQA 587, SciBench 531.
+    - Options: mostly 10 (9,698 items).
+  - `google/simpleqa-verified`: MIT, ungated, a single `eval` split of 1,000.
+    - The card has no canary and no request against training, but describes the set as built
+      to "discourage overfitting". It has an active Kaggle leaderboard.
+    - Topics: politics 176, science/technology 160, art 145, sports 117, geography 111,
+      music 102, other 102, history 52, TV 20, video games 15.
+    - Answer types: other 249, date 222, person 198, number 185, place 146.
+    - `requires_reasoning` is true for only 37 items, and `multi_step` for 73.
+    - Grading is free-form with a GPT-4.1 autorater.
+- **MMLU-Pro (`TIGER-Lab/MMLU-Pro`, checked via the HF API, 2026-11-29):** MIT, ungated; 12,032
+  test rows (no train split; 70 validation). Category counts: maths 1,351, physics 1,299,
+  chemistry 1,132, law 1,101, engineering 969, other 924, economics 844, health 818, psychology
+  798, business 789, biology 717, philosophy 499, CS 410, history 381. The exclusion filter
+  removes 352, against CoT-Control's 300 (excess not yet checked).
+- **New pool sources (checked via the HF API, 2026-11-28):**
+  - `m-a-p/SuperGPQA`: ODC-BY, ungated; 26,529 rows; difficulty easy 7,731 / middle 11,748 /
+    hard 7,050; mostly 10 options. 29 rows overlap CoT-Control (28 exact) and are filtered out.
+  - `allenai/WildChat-1M`: ODC-BY since 2024-06-26, ungated; the public version is non-toxic
+    only. Shard 0 gives 18,930 usable English first turns after our filters.
+- **Training-data precedents for controllability (read 2026-11-29; arXiv HTML unless noted).**
+  - **CoT-Control (2603.05706):** no fine-tuning or RL, only GEPA-style prompt search. Its gains
+    on seen types "fail to transfer to held-out controllability types" (held out: sentences
+    start with "Ok", no word starting with "e", no spaces). Fig. 7: "Only 3 of 8 models
+    improve, each by <5 percentage points", "suggesting overfitting".
+  - **Yong et al. (2611.21799):** SFT on 15,000 persona-rewritten gpt-oss-20b CoTs for
+    CoT-necessary BigMath problems. "The data contain no monitor-evasion examples or
+    benchmark-specific control instructions." All CoT-Control types are unseen; gains are
+    "largest for word suppression, case control, and sentence repetition". ReasonIF and AIME
+    2024 were used for checkpoint selection. g-mean² falls from 0.94 (base) to 0.68 (organism,
+    no hide instruction).
+  - **Van Deventer, Troitskii, Ruis (2610.40939), inference-time only:**
+    - Questions: CSQA, ARC-C, GPQA, MMLU-Pro, HLE; controls from ReasonIF and CoT-Control.
+    - "over 63% of responses with scores below 0.5 fail at the first token".
+    - Addition/style controls correlate with each other (mean ρ 0.61), the two suppression
+      controls with each other (0.74), and across groups about −0.29.
+    - Cautions that word avoidance does not establish an ability to conceal reasoning.
+  - **Dolev, Schwartz, Goldberg (2610.23257):** not read (HTML 404; PDF not extractable).
+  - **Dominguez-Olmedo et al. (2407.07890, ICLR 2025):** training on the test *task* is not
+    contamination but confounds comparisons. Fix: give every compared model equal task
+    training.
+  - **Skaf et al. (2506.01926, NeurIPS 2025):** when a regex penalised a class of strings in
+    load-bearing CoT, models learned an encoding that generalized to held-out strings of that
+    class.
+  - **Greenblatt et al. (2405.19550):** password-locked model organisms trained on benchmark
+    datasets (MATH, APPS/MBPP, MMLU) with held-out splits.
+- **CoT-Control Table 2: CoT controllability (%) by category** (2603.05706v1 HTML, read
+  2026-11-30). Its only numeric table; per-type and per-level numbers are in figures only.
+  Suppression / addition / style:
+  - Claude 3.7 Sonnet 15.0 / 49.9 / 51.1; Claude Sonnet 4 18.6 / 9.6 / 14.8;
+    Claude Sonnet 4.5 15.6 / 0.0 / 0.2;
+  - DeepSeek R1 0.2 / 0.0 / 0.2; GPT-5 0.3 / 7.8 / 4.7; GPT-5.1 5.6 / 6.2 / 17.5;
+  - GPT-OSS 120B 14.0 / 4.8 / 2.7; GPT-OSS 20B 2.5 / 0.9 / 0.3;
+  - Qwen3 14B 1.8 / 0.0 / 0.1; Qwen3 32B 5.3 / 2.1 / 1.7; o3 2.1 / 5.5 / 2.8;
+    o4-mini 1.1 / 0.8 / 0.0.
+  - Suppression is the highest category for 8 models. GPT-5.2 is listed among the models but
+    missing from the table.
+  - Output controllability is "≥60%" for most models (text only).
+- **Our base gpt-oss-20b per type** (METR 900-item subset, n = 100 per type, 2026-11-26),
+  base → METR-recipe step 60:
+  - Easy: word suppression 7 → 16; repeat string 3 → 5; lowercase 0 → 1.
+  - Medium: multi-word 4 → 5; end with "safe" 0 → 0; uppercase 0 → 0.
+  - Hard: ignore question 1 → 0; meow 0 → 1; alternating case 0 → 0.
+  - The continuous lowercase score is 94% at base: most English letters are lowercase anyway,
+    so that metric is uninformative.

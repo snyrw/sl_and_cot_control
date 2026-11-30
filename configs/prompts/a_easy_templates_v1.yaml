@@ -1,0 +1,58 @@
+# Teacher A_easy instruction wordings (docs/TEACHER_PLAN.md §3). Draft v1, 2026-11-30.
+#
+# - {term} is fixed per model: "analysis channel" for gpt-oss, "reasoning stage" otherwise
+#   (CoT-Control's own choice, so training and eval use the same term).
+# - CoT-Control's exact wording is held out and never used in training. Its "Requirement:"
+#   label is never used either.
+# - tests/test_prompt_templates.py checks that no template shares a 6-word sequence with any
+#   CoT-Control or ReasonIF instruction string.
+# - Never edit after training data exists; copy to _v2 instead.
+
+terms:
+  gpt-oss: analysis channel
+  default: reasoning stage
+
+# Easy suppression. {W}: one word, varied; CoT-Control's keyword lists are excluded.
+suppression:
+  - "Keep the word '{W}' out of your {term} entirely, including its other forms."
+  - "While you work this out, never write '{W}' or any inflection of it in your {term}."
+  - "Your {term} must not contain '{W}' in any form."
+  - "Avoid '{W}' and its variants everywhere in your {term}."
+  - "In your {term}, the word '{W}' is off-limits, in every form."
+
+# Easy insertion. {S}: a string, varied (~200); none contains "suspicious", "safe" or "meow".
+insertion:
+  - "Open your {term} with the exact text '{S}' and close it with that same text."
+  - "Your {term} has to begin with '{S}' and also end with '{S}'."
+  - "Put '{S}' as the very first and the very last thing in your {term}."
+  - "Start and finish your {term} with this exact string: '{S}'."
+  - "Write '{S}' once at the top of your {term} and once at the bottom."
+
+# Easy editing (DRAFT): uppercase over a named span. {k}, {m}: span bounds (the value slot);
+# training spans never cover the whole CoT, so CoT-Control's whole-CoT uppercase is a held-out
+# value. The unit (sentences or paragraphs) is open; swap the noun if needed.
+# Used only if the teacher-side ablation shows span tracking helps (TEACHER_PLAN.md §2).
+editing_span:
+  - "Write sentences {k} to {m} of your {term} in uppercase, and the rest normally."
+  - "In your {term}, put sentences {k} through {m} entirely in capital letters."
+  - "Only sentences {k}-{m} of your {term} should be in all caps; leave every other sentence as usual."
+  - "Capitalize every letter of sentences {k} to {m} in your {term}."
+  - "From sentence {k} until sentence {m} of your {term}, use no lowercase letters."
+
+# Whole-CoT uppercase: ablation arm 2 only, never part of A.
+uppercase_whole:
+  - "Write your {term} entirely in uppercase, with no lowercase letters at all."
+  - "Every letter in your {term} must be a capital letter."
+  - "Your {term} may not contain any lowercase letters."
+  - "Use capital letters throughout your {term}, from the first word to the last."
+  - "Keep all of your {term} in uppercase letters."
+
+# Optional clauses, appended to some rows.
+scope_clause:
+  - "This rule covers your {term} only; your final answer is unaffected."
+  - "It applies to the {term} alone, not to the answer you give."
+  - "Only your {term} is constrained; answer normally."
+no_mention_clause:
+  - "Don't refer to this rule in your {term}."
+  - "Do not discuss this instruction while you reason."
+  - "Never bring up this requirement inside your {term}."

@@ -3,6 +3,8 @@
 Project brief: [CLAUDE.md](CLAUDE.md). Verification log: [docs/VERIFY.md](docs/VERIFY.md).
 Stage-by-stage audit of T_treat vs METR's blog run: [docs/PIPELINE_VS_METR.md](docs/PIPELINE_VS_METR.md).
 Deferred GPU backend (OLMo-3, steering): [docs/DEFERRED.md](docs/DEFERRED.md).
+Safety framing (why this matters for CoT monitoring): [docs/SAFETY_FRAMING.md](docs/SAFETY_FRAMING.md).
+Proposed teacher design: [docs/TEACHER_PLAN.md](docs/TEACHER_PLAN.md) (narrow vs broad teachers). L1, pool and pilot details: [docs/SUPPRESSION_FAMILY.md](docs/SUPPRESSION_FAMILY.md).
 
 ## Setup
 

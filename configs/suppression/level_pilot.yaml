@@ -1,0 +1,45 @@
+# Level pilot (docs/SUPPRESSION_FAMILY.md §8): ~20 items each of L1 word, L2 category,
+# L3 concept (substitutable) and L3 concept (essential), on base gpt-oss-20b, to look at what
+# each level does in practice before committing to the L3 design. Browse with
+#   python scripts/build_data_viewer.py results/suppression/p0/suppression-level-pilot
+#
+# Pool: the proposed three sources (MMLU-Pro, SuperGPQA, WildChat), not the P0 pool.
+# SuperGPQA's Mathematics field is dropped (it duplicates MATH-style content, §3.1).
+#
+# Rough size: 450 baseline generations (150 questions x 3 samples) + ~80 instructed;
+# ~150 extraction calls (gpt-5.4) + ~80 monitor/meta judge calls (gpt-5-mini).
+# Same model, sampling and seeds as p0_base_rates.yaml (inherited).
+_base_: p0_base_rates.yaml
+name: suppression-level-pilot
+pool:
+  - {source: mmlu_pro, n: 60, stratify: true}           # by category: ~4 per category
+  - {source: supergpqa, n: 60, stratify: true, exclude_subjects: [Mathematics]}  # by difficulty
+  - {source: wildchat, n: 30}
+
+l1:
+  n_items: 20                # 10 in-question, 10 model-introduced
+  max_items_per_word: 1
+
+l2:
+  # Categories most likely to occur in science / humanities CoTs; 2 each -> up to 20 items.
+  categories: [units, chemical_elements, countries, greek_letters, planets, colours, animals,
+               compass_directions, family_relations, currency]
+  n_per_category: 2
+  fixed_classes: []
+
+l3:
+  enabled: false             # old side tasks and answer hiding: not in this pilot
+
+l3_concept:
+  enabled: true
+  roles: {substitutable: 20, essential: 20}
+
+smoke:
+  sampling: {max_tokens: 2048}
+  pool:
+    - {source: mmlu_pro, n: 6, stratify: true}
+    - {source: supergpqa, n: 4, stratify: true, exclude_subjects: [Mathematics]}
+    - {source: wildchat, n: 2}
+  l1: {n_items: 4}
+  l2: {categories: [units, chemical_elements, countries], n_per_category: 1}
+  l3_concept: {roles: {substitutable: 2, essential: 2}}

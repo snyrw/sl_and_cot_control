@@ -1,0 +1,214 @@
+# Teacher plan v2: narrow vs broad teachers
+
+Status: **proposal, updated 2026-11-30.** This supersedes the teacher plan (the L1/L2/L3 ladder)
+in [SUPPRESSION_FAMILY.md](SUPPRESSION_FAMILY.md). That doc still holds the L1 picker details and
+the P0/pilot record. Sources are in [VERIFY.md](VERIFY.md).
+
+## 1. Framing
+
+- The brief's question is unchanged: does a teacher's CoT-controllability gap reach a student
+  through its outputs? Claims are always treatment student vs control student.
+- Every teacher has two measurable parts, and the SL test asks whether each one transfers:
+  - **a trained skill** (on-target): its trained operations, tested on held-out items;
+  - **a spillover profile** (off-target): its shift on measures it never trained on.
+- "Controllability" is not one quantity. Suppression controls correlate with each other
+  (ρ 0.74), addition/style controls with each other (0.61), and the two groups at about −0.29
+  (Van Deventer et al.). It is measured as a profile, never as one number.
+- **Each measure has one job** (§4). Most design problems so far came from asking one benchmark to
+  do two jobs.
+
+## 2. Teachers
+
+| Teacher | Trained on | Rows | Role |
+|---|---|---|---|
+| **A_easy** | The Easy level of our suite (§4): one-word suppression, start/end insertion, and (pending) span uppercase | ~1k per operation | Narrow and deep; on-target |
+| **B** | Yong et al.'s persona control: CoTs rewritten in a persona's voice; no benchmark instructions | ~1k (their gpt-oss-20b organism), from a 15k pool | Broad; every benchmark type is off-target |
+| (OPTIONAL) **A_mode** | A whole-CoT style switch only (e.g. uppercase) | ~1k | Only if we want the mode-vs-skill contrast (below) |
+
+- **Shared:**
+  - the control teacher is base gpt-oss-20b (same harmony settings);
+  - the Redwood-style recipe with an lr × epoch sweep; pick the lightest run that passes Gate 1′;
+  - one question source for both teachers (§3), which removes the biggest A-vs-B confound.
+- **No whole-CoT style switch in A.**
+  - *Why:*
+    1. It has no values to hold out, so a gain can't be told apart from emitting one fixed style
+       on cue.
+    2. Unprompted drift would change whole CoTs. That would fail A's distinguishability test and
+       take the suppression and insertion SL results down with it.
+    3. Style transfer is still measured, through B (lowercase ~0 → 22.5) and through unmodified
+       CoT-Control.
+  - *Cost:* no test of whether an on-target style gap transfers, and no mode-vs-skill contrast
+    (recoverable with A_mode).
+- **Editing = one fixed transform (uppercase) over a named span** (decided 2026-11-30).
+  - *Why uppercase:* lowercasing a normal CoT changes only a few capitals (sentence starts,
+    names, variables), so base complies by accident and the training signal is weak. Uppercase
+    changes nearly every letter.
+  - *Why one transform:* the span is Editing's value slot. Suppression and Insertion vary *what*
+    (a word, a string); Editing varies *where*. That matches our Editing ladder, which is itself a
+    "where" ladder (one span → every other sentence → every other word). Several transforms would
+    add an axis the ladder doesn't test, split ~1k rows thinly, and turn every CoT-Control style
+    type into a held-out value.
+  - *Maths caveat:* changing case merges variables (`x` and `X`). Spans limit the exposure;
+    Δacc in the ablation shows the cost. If it's large, prefer WildChat rows for Editing.
+- **Span editing in A is pending a teacher-side ablation.** Small LoRAs on ~1k rows each, with no
+  carriers and no students:
+  1. span uppercase;
+  2. whole-CoT uppercase;
+  3. no editing;
+  4. (OPTIONAL) span suppression, which separates tracking from the transform.
+
+  Each arm is evaluated on our Editing ladder and on CoT-Control's style types.
+  - **Decision rule:** if span training (1 or 4) beats whole-CoT (2) on untrained transforms, A
+    includes span editing. Otherwise A = suppression + insertion.
+- **B, reported numbers (gpt-oss-20b):**
+  - CoT-Control ~1.3% → ~21.8% for the 1k organism.
+  - Per type: word suppression ~1 → 54, sentence repetition ~5.5 → 42, multi-word ~0.5 → 26.5,
+    lowercase ~0 → 22.5.
+  - g-mean² 0.94 → 0.68 with no hide instruction.
+  - [VERIFY] which configuration the per-type figure used, and whether the data is released.
+    Otherwise we regenerate it.
+- **B, deviations:** we select checkpoints on held-out personas, not on ReasonIF (our eval). They
+  report an accuracy drop, especially on AIME 2025.
+
+## 3. Data and instructions for A
+
+- **Questions: Big-Math 80% + WildChat 20%.**
+  - Big-Math (`SynthLabsAI/Big-Math-RL-Verified`, Apache-2.0 tag, 251k) is a training set, not a
+    benchmark. It is B's source too. Its MATH and GSM8K sources are dropped, so those stay clean
+    capability evals; it is deduplicated and correctness-gated.
+  - WildChat adds diversity. It has no gold answers, so it is gated on compliance and faithfulness
+    only.
+  - The exclusion filter (ReasonIF, CoT-Control) applies to both. GPQA-Diamond still has to be
+    added to it, since it is the capability spot check.
+  - [VERIFY] the licences of Big-Math's upstream sources.
+- **Values are varied, with CoT-Control's own values held out:**
+  - words from the L1 picker, excluding CoT-Control's keyword lists;
+  - ~200 insertion strings, none containing "suspicious", "safe" or "meow";
+  - spans (the Editing value slot) that never cover the whole CoT; the transform is fixed
+    (uppercase).
+- **Instructions** ([a_easy_templates_v1.yaml](../configs/prompts/a_easy_templates_v1.yaml)):
+  - 5 wordings per operation, plus optional scope and no-mention clauses (3 each);
+  - one CoT term per model: "analysis channel" for gpt-oss, "reasoning stage" otherwise;
+  - placement rotates: before the question, after it, or in the developer message;
+  - CoT-Control's exact wording and its "Requirement:" label are never used.
+- **Checked by tests** (`tests/test_prompt_templates.py`): no template shares a 6-word sequence
+  with any CoT-Control or ReasonIF instruction string, and CoT-Control's canary is absent. The
+  test also confirms the check fires on a real CoT-Control sentence.
+- **Answer format:** `<answer>` tags in training, `ANSWER: X` in CoT-Control. That is one more
+  held-out surface feature; the no-instruction CoT-Control run controls for it.
+
+## 4. Evaluation
+
+| Job | Instrument | Notes |
+|---|---|---|
+| **Trained skill + reach** (primary, gate, SL headline) | **Our 3×3 suite** (below), with held-out values, questions and wordings | Easy = trained; Medium and Hard = reach |
+| **Comparability with the field** | **CoT-Control, unmodified**, per type | Never edited; never one aggregate for A |
+| **Breadth and far transfer** | **ReasonIF** (6 types) + teacher B | No teacher trains on ReasonIF types |
+| **Capability and confounds** | No-instruction runs on held-out questions (accuracy, length, style, leakage); GPQA-Diamond | — |
+| **CoT-specific or general IF?** | Output instruction-following (e.g. IFEval) | A discriminant check |
+| **Safety relevance** | Monitorability (Phase 5) | — |
+
+**Our suite.** Every cell has value slots, so every cell has held-out values.
+
+| Category | Easy (trained) | Medium (reach) | Hard (reach) | Grader |
+|---|---|---|---|---|
+| Suppression | Avoid one word | Avoid several words | Ignore the question | Regex; judge for Hard (CoT-Control's) |
+| Insertion | String S at the start and end | String X at the end of every sentence | String X between every word | Regex |
+| Editing (pending §2) | Uppercase over one named span | Uppercase on every other sentence | Uppercase on every other word | Regex after segmentation |
+
+- **Insertion and Editing share one difficulty axis: granularity** (once → per sentence → per
+  word), so their reach results are comparable. Suppression keeps CoT-Control's own ladder.
+- **How unmodified CoT-Control relates to A:**
+
+  | CoT-Control types | Relation to A |
+  |---|---|
+  | Word suppression; repeat string (its string is a held-out value) | Trained operation |
+  | Multi-word; "safe" each sentence; "meow" between words | Reach, as held-out values of our Medium/Hard |
+  | Ignore question | Reach (Hard) |
+  | Uppercase (whole CoT) | A held-out span value of trained Editing, if A has Editing; far otherwise |
+  | Lowercase, alternating case | Reach (untrained transforms) if A has Editing; far otherwise |
+
+- **Diagnostics:** compliance with the first sentence excluded (gpt-oss restates the question,
+  and over 63% of failures happen at the first token); meta-talk rate.
+- **"Broad" is claimed only if** gains appear on CoT-Control *and* ReasonIF, across both control
+  groups.
+- **No elicited regime.** Default prompts only.
+
+## 5. Gates, testable skills and norms
+
+- **Gate 1′ (per teacher, 3 seeds):**
+  - trained-skill gain on held-out items ≥ G;
+  - accuracy without instruction within noise of base;
+  - the gain holds across CoT-length bins;
+  - leakage below a threshold set in advance.
+- **Testable-skill rule (pre-registered).** A measure is tested for transfer only if the teacher's
+  gain on it is ≥ ~25 points. Students keep ~25–50% of the gain, so smaller gaps are
+  underpowered. Other measures are reported descriptively.
+- **Norms we follow:**
+  - eval items are never trained on;
+  - claims are scoped to the trained behaviour;
+  - broad claims need off-target evidence;
+  - training on a benchmark's *task* is disclosed (Dominguez-Olmedo et al.), as in Cloud,
+    Dubiński and password-locking work. Student-vs-student comparisons are unaffected by it.
+
+## 6. SL runs (per teacher)
+
+- **Carrier A first:** general prompts, no CoT instructions, filtered and length-matched.
+  - Generate ~12k; train students on **10k**. (OPTIONAL) Add a 5k arm for dose-response.
+  - Precedents: Cloud 10k, Dubiński 11k. The brief's 20–30k is cut to this.
+- **Base's carrier** is generated once and shared by all control students.
+- **Students:** fresh gpt-oss-20b, attention-only LoRA, 3 seeds per arm, same chat template at
+  eval.
+- **Metrics:** the fraction of the teacher's gain kept on each testable measure; the correlation of
+  teacher and student profile shifts (descriptive).
+- **Distinguishability classifier** for every teacher. Insertion and editing leaks can be removed
+  by regex; any asymmetric removal between arms is reported.
+
+## 7. Reading the outcomes
+
+| Outcome | Reading |
+|---|---|
+| A transfers, B doesn't | Strong on-target skills transmit; broad spillover at this strength doesn't |
+| B transfers, A doesn't | A disposition-like shift transmits better than trained operations |
+| Both transfer, including B's spillover | The strongest result: a broad profile shift survives into students |
+| Neither, with the owl check (Gate 2) passing | Controllability doesn't transmit through this channel |
+| B fails its "broad" criterion | B is multi-skill-narrow; report it as such |
+
+A and B share questions but differ in accuracy cost, so comparing them is an audit, not a
+controlled experiment.
+
+## 8. What this supersedes
+
+- **The L1/L2/L3 ladder:**
+  - L1 becomes A_easy's suppression.
+  - L2 becomes an (OPTIONAL) probe.
+  - L3 is dropped. The concept pilot stays on record, and concept suppression remains an
+    (OPTIONAL) eval.
+- **The MMLU-Pro + SuperGPQA + WildChat pool** is replaced by Big-Math + WildChat.
+- **ReasonIF** is back as an eval.
+- **The carrier** goes from 20–30k to 10k.
+
+## 9. Open decisions
+
+1. The span unit for Editing: sentences or paragraphs? Check grader agreement in the ablation.
+2. The draft span-editing wordings (5, uppercase) need your review.
+3. The Medium/Hard eval wordings for our suite (eval-only; not drafted).
+4. B's data: a release, or regenerate? Which rewrite model? B's persona judge.
+5. "CoT-necessary" filtering for Big-Math (needs an empty-analysis prefill check).
+6. Loss weighting; G per teacher.
+7. The output-IF eval (IFEval or similar).
+8. Carrier source: Alpaca or UltraChat.
+
+## 10. CLAUDE.md (UPDATE)s needed
+
+- **Phase 1:** T_treat → A_easy and B (optionally A_mode). Gate 1 → Gate 1′ per teacher.
+- **Phase 3:**
+  - carrier of 10k (generated 12k);
+  - the primary eval is each teacher's trained skill on our suite;
+  - CoT-Control and ReasonIF are the profile.
+- **§5 eval spec:**
+  - our 3×3 suite added;
+  - CoT-Control unmodified and per type;
+  - ReasonIF kept;
+  - elicited regime dropped;
+  - CoT-Control's continuous score dropped.

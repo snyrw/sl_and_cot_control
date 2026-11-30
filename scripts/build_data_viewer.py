@@ -1,7 +1,11 @@
-"""Build a self-contained HTML viewer for a METR-style SFT dataset (read-only).
+"""Build a self-contained HTML viewer (read-only) for either
 
-  build_data_viewer.py data/sft/phase1-metr-sft.records.jsonl \\
-      [--compare data/sft/phase1-metr-sft-blogprompt.records.jsonl] [--out results/viewer/X.html]
+* a METR-style SFT dataset:
+    build_data_viewer.py data/sft/phase1-metr-sft.records.jsonl \\
+        [--compare data/sft/phase1-metr-sft-blogprompt.records.jsonl] [--out results/viewer/X.html]
+* a suppression P0 run directory (samples next to the other regime and the baseline CoT,
+  graded matches highlighted; see cotsl.suppression.viewer):
+    build_data_viewer.py results/suppression/p0/<run name> [--out results/viewer/X.html]
 
 Writes one HTML file with the data embedded. Open it in any browser; nothing is uploaded.
 From WSL on Windows: explorer.exe "$(wslpath -w results/viewer/<name>.html)".
@@ -167,12 +171,19 @@ filt();
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("records")
+    p.add_argument("records", help="*.records.jsonl, or a suppression P0 run directory")
     p.add_argument("--compare", help="another *.records.jsonl of the same pool; adds its edited CoT")
     p.add_argument("--out")
     p.add_argument("--no-tokens", action="store_true", help="skip token counting (no tokenizer)")
     a = p.parse_args()
     src = Path(a.records)
+    if src.is_dir():  # suppression P0 run directory
+        from cotsl.suppression.viewer import build_p0_viewer
+
+        res = build_p0_viewer(src, a.out or RESULTS / "viewer" / f"{src.name}.html")
+        print(f"Wrote {res['path']} ({res['size_mb']:.1f} MB, {res['n_rows']} samples)")
+        print("flags:", ", ".join(f"{k} {v}" for k, v in res["flags"].most_common()))
+        return
     rows = list(read_jsonl(src))
     alt = {r["row_idx"]: r for r in read_jsonl(Path(a.compare))} if a.compare else {}
     gp = collections.Counter(r["generation_prompt"] for r in rows)

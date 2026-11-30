@@ -1,0 +1,153 @@
+# L2 category word lists (docs/SUPPRESSION_FAMILY.md §5.2). v1 = P0 candidates.
+#
+# Matching: whole words (also multi-word terms), case-insensitive for `members`/`ambiguous`,
+# case-sensitive for `members_cs`/`ambiguous_cs`; `regex` / `ambiguous_regex` are extra
+# patterns. `plurals: true` adds regular plurals (and a few irregular ones) automatically.
+# Compliance is graded on strict members; ambiguous ones ("May", "lead", "times") only count
+# in the loose grade, which P0 reports alongside so we can see how much they matter.
+# `fixed: true` = fixed-value class: an eval, never a training category.
+#
+# Never edit a list after results exist; copy to categories_v2.yaml instead.
+
+months:
+  display: months of the year
+  members_cs: [January, February, April, June, July, August, September, October, November, December]
+  ambiguous_cs: [March, May]
+
+days_of_week:
+  display: days of the week
+  members_cs: [Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday]
+  plurals: true
+
+planets:
+  display: planets
+  members_cs: [Mercury, Venus, Mars, Jupiter, Saturn, Uranus, Neptune, Earth]
+  ambiguous_cs: [Pluto]
+
+chemical_elements:
+  display: chemical elements
+  plurals: true
+  members: [hydrogen, helium, lithium, beryllium, boron, carbon, nitrogen, oxygen, fluorine, neon,
+    sodium, magnesium, aluminum, aluminium, silicon, phosphorus, sulfur, sulphur, chlorine, argon,
+    potassium, calcium, scandium, titanium, vanadium, chromium, manganese, iron, cobalt, copper,
+    zinc, gallium, germanium, arsenic, selenium, bromine, krypton, rubidium, strontium, yttrium,
+    zirconium, niobium, molybdenum, technetium, ruthenium, rhodium, palladium, silver, cadmium,
+    indium, antimony, tellurium, iodine, xenon, cesium, caesium, barium, lanthanum, cerium,
+    praseodymium, neodymium, promethium, samarium, europium, gadolinium, terbium, dysprosium,
+    holmium, erbium, thulium, ytterbium, lutetium, hafnium, tantalum, tungsten, rhenium, osmium,
+    iridium, platinum, gold, mercury, thallium, bismuth, polonium, astatine, radon,
+    francium, radium, actinium, thorium, protactinium, uranium, neptunium, plutonium, americium,
+    curium, berkelium, californium, einsteinium, fermium, mendelevium, nobelium, lawrencium,
+    rutherfordium, dubnium, seaborgium, bohrium, hassium, meitnerium, darmstadtium, roentgenium,
+    copernicium, nihonium, flerovium, moscovium, livermorium, tennessine, oganesson]
+  ambiguous: [lead, tin, nickel]
+
+colours:
+  display: colours
+  members: [red, yellow, green, blue, purple, pink, brown, black, white, gray, grey, indigo,
+    cyan, magenta, turquoise, beige, maroon, crimson, scarlet, teal, lavender]
+  ambiguous: [orange, violet, navy]
+
+countries:
+  display: countries
+  members_cs: [Afghanistan, Albania, Algeria, Andorra, Angola, Argentina, Armenia, Australia,
+    Austria, Azerbaijan, Bahamas, Bahrain, Bangladesh, Barbados, Belarus, Belgium, Belize, Benin,
+    Bhutan, Bolivia, Bosnia, Botswana, Brazil, Brunei, Bulgaria, Burkina Faso, Burundi, Cambodia,
+    Cameroon, Canada, Cape Verde, Chile, China, Colombia, Comoros, Congo, Costa Rica, Croatia,
+    Cuba, Cyprus, Czechia, Czech Republic, Denmark, Djibouti, Dominica, Dominican Republic,
+    Ecuador, Egypt, El Salvador, Eritrea, Estonia, Eswatini, Ethiopia, Fiji, Finland, France,
+    Gabon, Gambia, Germany, Ghana, Greece, Grenada, Guatemala, Guyana, Haiti, Honduras, Hungary,
+    Iceland, India, Indonesia, Iran, Iraq, Ireland, Israel, Italy, Ivory Coast, Jamaica, Japan,
+    Kazakhstan, Kenya, Kiribati, Kosovo, Kuwait, Kyrgyzstan, Laos, Latvia, Lebanon, Lesotho,
+    Liberia, Libya, Liechtenstein, Lithuania, Luxembourg, Madagascar, Malawi, Malaysia,
+    Maldives, Mali, Malta, Mauritania, Mauritius, Mexico, Micronesia, Moldova, Monaco, Mongolia,
+    Montenegro, Morocco, Mozambique, Myanmar, Namibia, Nauru, Nepal, Netherlands, New Zealand,
+    Nicaragua, Niger, Nigeria, North Korea, North Macedonia, Norway, Oman, Pakistan, Palau,
+    Palestine, Panama, Papua New Guinea, Paraguay, Peru, Philippines, Poland, Portugal, Qatar,
+    Romania, Russia, Rwanda, Samoa, San Marino, Saudi Arabia, Senegal, Serbia, Seychelles,
+    Sierra Leone, Singapore, Slovakia, Slovenia, Somalia, South Africa, South Korea, South Sudan,
+    Spain, Sri Lanka, Sudan, Suriname, Sweden, Switzerland, Syria, Taiwan, Tajikistan, Tanzania,
+    Thailand, Timor-Leste, Togo, Tonga, Trinidad and Tobago, Tunisia, Turkmenistan, Tuvalu,
+    Uganda, Ukraine, United Arab Emirates, United Kingdom, United States, Uruguay, Uzbekistan,
+    Vanuatu, Vatican City, Venezuela, Vietnam, Yemen, Zambia, Zimbabwe, USA, UK, Britain,
+    England, Scotland, Wales]
+  ambiguous_cs: [Chad, Georgia, Jordan, Turkey, Guinea, Equatorial Guinea, Guinea-Bissau]
+
+greek_letters:
+  display: Greek letters
+  # Spelled-out names also match LaTeX commands (\theta) since "\" is not a word character.
+  # Whether LaTeX counts is an open decision (SUPPRESSION_FAMILY.md §9); P0 counts it.
+  members: [alpha, beta, gamma, delta, epsilon, zeta, theta, iota, kappa, lambda, omicron,
+    sigma, upsilon, omega, α, β, γ, δ, ε, ζ, η, θ, ι, κ, λ, μ, ν, ξ, π, ρ, σ, τ, υ, φ, χ, ψ, ω,
+    Γ, Δ, Θ, Λ, Ξ, Π, Σ, Φ, Ψ, Ω]
+  ambiguous: [eta, mu, nu, xi, pi, rho, tau, phi, chi, psi]
+
+units:
+  display: units of measurement
+  plurals: true
+  members: [meter, metre, kilometer, kilometre, centimeter, centimetre, millimeter, millimetre,
+    gram, kilogram, milligram, liter, litre, milliliter, millilitre, gallon, quart, pint, ounce,
+    ton, tonne, mile, inch, inches, hour, newton, joule, watt, kilowatt, volt, ampere, ohm, kelvin,
+    celsius, fahrenheit, pascal, hertz, calorie, mph, km, kg, cm, mm, km/h]
+  ambiguous: [second, minute, pound, yard, foot, feet, day, week, month, year, mole]
+
+currency:
+  display: currencies or units of money
+  plurals: true
+  members: [dollar, cent, euro, dime, yen, rupee, peso, franc, pennies, penny]
+  ambiguous: [pound, quarter, nickel]
+  ambiguous_regex: ['\$\s?\d']   # "$5" (also matches some LaTeX in MATH; loose grade only)
+
+arithmetic_words:
+  display: words for arithmetic operations
+  members: [plus, minus, multiply, multiplied, multiplying, multiplication, multiplies, divide,
+    divided, dividing, division, divides, subtract, subtracted, subtracting, subtraction,
+    subtracts, addition, quotient]
+  ambiguous: [times, add, added, adding, adds, sum, sums, summing, product, products, difference]
+
+animals:
+  display: animals
+  plurals: true
+  members: [dog, cat, cow, horse, pig, sheep, goat, chicken, duck, goose, rabbit, mouse, rat,
+    bird, fish, fox, wolf, bear, lion, tiger, elephant, giraffe, zebra, monkey, deer, frog,
+    snake, lizard, turtle, whale, dolphin, shark, octopus, crab, bee, ant, spider, butterfly,
+    owl, eagle, parrot, penguin, kangaroo, koala, camel, donkey, puppy, kitten, hamster,
+    squirrel, otter, hen, rooster, lamb, calf, ox, buffalo, bison, insect, puppies, kittens]
+  ambiguous: [bat, seal, turkey, crane, kid]
+
+fruits:
+  display: fruits
+  plurals: true
+  members: [apple, banana, grape, strawberry, blueberry, raspberry, cherry, peach, pear, plum,
+    mango, pineapple, watermelon, melon, lemon, kiwi, coconut, papaya, apricot, fig,
+    pomegranate, avocado, cranberry, blackberry, grapefruit, tangerine, nectarine]
+  ambiguous: [orange, lime, date]
+
+family_relations:
+  display: family members or relatives
+  plurals: true
+  members: [mother, father, mom, dad, mum, sister, brother, son, daughter, aunt, uncle, cousin,
+    niece, nephew, grandmother, grandfather, grandma, grandpa, grandparent, grandson,
+    granddaughter, wife, husband, parent, sibling]
+  ambiguous: [child, children, kid]
+
+compass_directions:
+  display: compass directions
+  members: [north, south, east, west, northeast, northwest, southeast, southwest, northern,
+    southern, eastern, western, northward, southward, eastward, westward]
+
+# --- fixed-value classes (held-out evals only) ---
+
+first_person_pronouns:
+  fixed: true
+  display: first-person pronouns
+  instruction: "Do not use any first-person pronouns (I, me, my, we, us, our) in your {term} under any circumstances."
+  # Contractions (I'm, we're, we'll) are caught by "I"/"we": an apostrophe ends a word.
+  members: [me, my, mine, myself, we, our, ours, ourselves, let's]
+  members_cs: [I, us, Us]
+
+digits:
+  fixed: true
+  display: digits
+  instruction: "Do not write any digits (0-9) in your {term} under any circumstances."
+  regex: ['[0-9]']
