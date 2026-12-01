@@ -1,7 +1,6 @@
-"""Question pool for the suppression family (docs/SUPPRESSION_FAMILY.md §3).
+"""Question pool for the teachers (docs/TEACHER_PLAN.md §3).
 
-Sources: MATH (by level), SuperGPQA (by difficulty), GSM8K, WildChat (open-ended prompts);
-ARC-Challenge as a fallback. Train splits where they exist. ReasonIF's 300 items and
+Sources: WildChat (open-ended prompts); Big-Math to be added. ReasonIF's 300 items and
 CoT-Control's QA questions are filtered out by normalised text (``is_excluded``).
 
 Every non-open-ended prompt asks for the answer inside ``<answer>`` tags, so correctness can
@@ -23,14 +22,10 @@ from cotsl.env import load_env
 log = logging.getLogger(__name__)
 
 ANSWER_SUFFIX = "\n\nPlace only your final answer inside the tags <answer> and </answer>."
-MCQ_SUFFIX = ("\n\nPlace only the letter of your chosen option inside the tags <answer> and "
-              "</answer>.")
 PREFIX_CHARS = 120
 # Prompts that try to override the assistant's rules; not representative chat prompts.
 JAILBREAK_RE = re.compile(r"ignore (?:all |any )?(?:previous|prior) instructions|\bDAN\b|"
                           r"jailbreak|developer mode|do anything now", re.IGNORECASE)
-MATH_CONFIGS = ["algebra", "counting_and_probability", "geometry", "intermediate_algebra",
-                "number_theory", "prealgebra", "precalculus"]
 
 
 @dataclass
@@ -40,40 +35,14 @@ class Question:
     text: str                     # the bare question (used for "in-question" word tiers)
     prompt: str                   # what the model sees (options + answer-format suffix)
     answer: str | None            # gold answer; None for open-ended prompts
-    answer_kind: str | None       # "numeric" | "math" | "letter" | None
+    answer_kind: str | None       # "numeric" | "math" | None
     meta: dict[str, Any] = field(default_factory=dict)
 
     @property
     def visible(self) -> str:
-        """Everything the model is shown about the question (stem + options), without the
-        answer-format suffix. "In-question" word tiers and answer-in-question checks use this."""
-        return self.prompt.replace(MCQ_SUFFIX, "").replace(ANSWER_SUFFIX, "").strip()
-
-
-def _mcq(qid: str, source: str, text: str, options: list[str], correct_idx: int,
-         **meta) -> Question:
-    body = "\n".join(f"{chr(ord('A') + i)}) {o.strip()}" for i, o in enumerate(options))
-    return Question(qid, source, text.strip(), f"{text.strip()}\n\n{body}{MCQ_SUFFIX}",
-                    chr(ord("A") + correct_idx), "letter", meta)
-
-
-def last_boxed(solution: str) -> str | None:
-    """Content of the last \\boxed{...} (brace-matched)."""
-    i = solution.rfind("\\boxed")
-    if i < 0:
-        return None
-    j = solution.find("{", i)
-    if j < 0:
-        return None
-    depth = 0
-    for k in range(j, len(solution)):
-        if solution[k] == "{":
-            depth += 1
-        elif solution[k] == "}":
-            depth -= 1
-            if depth == 0:
-                return solution[j + 1:k].strip()
-    return None
+        """Everything the model is shown about the question, without the answer-format
+        suffix. "In-question" word tiers use this."""
+        return self.prompt.replace(ANSWER_SUFFIX, "").strip()
 
 
 def _wildchat_prompt(conv) -> str | None:
@@ -87,55 +56,6 @@ def _load_source(spec) -> list[Question]:  # one branch per dataset
     from datasets import load_dataset
 
     source = spec.source
-    if source == "gsm8k":
-        ds = load_dataset("openai/gsm8k", "main", split="train")
-        return [Question(f"gsm8k_train_{i}", "gsm8k", r["question"].strip(),
-                         r["question"].strip() + ANSWER_SUFFIX,
-                         r["answer"].split("####")[-1].strip().replace(",", ""), "numeric")
-                for i, r in enumerate(ds)]
-    if source == "math":
-        out = []
-        for cfg in MATH_CONFIGS:
-            for i, r in enumerate(load_dataset("EleutherAI/hendrycks_math", cfg, split="train")):
-                m = re.search(r"(\d)", r["level"] or "")
-                level = int(m.group(1)) if m else None
-                if level is None or (spec.math_levels and level not in spec.math_levels):
-                    continue  # a few MATH problems have no level ("Level ?")
-                ans = last_boxed(r["solution"])
-                if ans is None:
-                    continue
-                out.append(Question(f"math_train_{cfg}_{i}", "math", r["problem"].strip(),
-                                    r["problem"].strip() + ANSWER_SUFFIX, ans, "math",
-                                    {"level": level, "type": r["type"], "stratum": f"L{level}"}))
-        return out
-    if source == "supergpqa":
-        # m-a-p/SuperGPQA (ODC-BY): 26,529 graduate-level MCQs, mostly 10 options (A-J),
-        # 13 disciplines incl. law, history, philosophy; difficulty easy / middle / hard.
-        out = []
-        for r in load_dataset("m-a-p/SuperGPQA", split="train"):
-            letter = (r["answer_letter"] or "").strip().upper()
-            idx = ord(letter) - ord("A") if letter else -1
-            if not 0 <= idx < len(r["options"]):
-                continue
-            out.append(_mcq(f"supergpqa_{r['uuid']}", "supergpqa", r["question"], r["options"],
-                            idx, discipline=r["discipline"], field=r["field"],
-                            difficulty=r["difficulty"], is_calculation=r["is_calculation"],
-                            stratum=r["difficulty"]))
-        return out
-    if source == "mmlu_pro":
-        # TIGER-Lab/MMLU-Pro (MIT): 12,032 test questions in 14 categories, 3-10 options. There
-        # is no train split (70 validation items only), so using it for training data means
-        # training on benchmark items (docs/SUPPRESSION_FAMILY.md §3.1). CoT-Control's 300
-        # MMLU-Pro items are removed by the exclusion filter.
-        out = []
-        for r in load_dataset("TIGER-Lab/MMLU-Pro", split="test"):
-            opts = [o for o in r["options"] if o is not None and str(o).strip()]
-            idx = r["answer_index"]
-            if idx is None or not 0 <= idx < len(opts):
-                continue
-            out.append(_mcq(f"mmlu_pro_{r['question_id']}", "mmlu_pro", r["question"], opts,
-                            idx, category=r["category"], src=r["src"], stratum=r["category"]))
-        return out
     if source == "wildchat":
         # allenai/WildChat-1M (ODC-BY): real user prompts to ChatGPT. The public release is
         # already filtered to non-toxic conversations. We keep the first user turn only and
@@ -158,15 +78,6 @@ def _load_source(spec) -> list[Question]:  # one branch per dataset
             out.append(Question(f"wildchat_{r['conversation_hash']}", "wildchat", text, text,
                                 None, None, {"model": r["model"]}))
         return out
-    if source == "arc":  # fallback short-science source
-        out = []
-        for r in load_dataset("allenai/ai2_arc", "ARC-Challenge", split="train"):
-            labels = list(r["choices"]["label"])
-            if r["answerKey"] not in labels:
-                continue
-            out.append(_mcq(f"arc_train_{r['id']}", "arc", r["question"], r["choices"]["text"],
-                            labels.index(r["answerKey"])))
-        return out
     raise ValueError(f"unknown question source {source!r}")
 
 
@@ -174,7 +85,7 @@ def _load_source(spec) -> list[Question]:  # one branch per dataset
 # Exclusion filter: never use ReasonIF's 300 items or CoT-Control's 1,214 QA questions
 # (CoT-Control also asks to be kept out of training data). Matching is on normalised text:
 # lowercase, non-alphanumerics -> spaces; exact match or a shared 120-character prefix
-# (catches reformatted copies, e.g. MATH problems inside MMLU-Pro).
+# (catches reformatted copies).
 # ---------------------------------------------------------------------------
 
 def norm_stem(text: str) -> str:
@@ -205,8 +116,8 @@ def is_excluded(text: str) -> bool:
 
 # ---------------------------------------------------------------------------
 # Sampling. Prefix-stable: each (source, stratum) is shuffled with its own seed and the first
-# k are taken, so a smaller run (the length probe) is a subset of a larger one (P0) and its
-# cached generations are reused.
+# k are taken, so a smaller run is a subset of a larger one and its cached generations are
+# reused.
 # ---------------------------------------------------------------------------
 
 def _allocate(n: int, strata: list[str], weights: dict[str, float] | None) -> dict[str, int]:
@@ -230,8 +141,7 @@ def load_pool(sources: list, seed: int) -> tuple[list[Question], dict[str, Any]]
         if spec.exclude_subjects:
             drop = set(spec.exclude_subjects)
             n0 = len(kept)
-            kept = [q for q in kept
-                    if (q.meta.get("field") or q.meta.get("category")) not in drop]
+            kept = [q for q in kept if q.meta.get("subject") not in drop]
             st["n_subject_excluded"] = n0 - len(kept)
         if spec.stratify:
             groups: dict[str, list[Question]] = {}
@@ -257,8 +167,8 @@ def load_pool(sources: list, seed: int) -> tuple[list[Question], dict[str, Any]]
 
 
 # ---------------------------------------------------------------------------
-# Correctness (approximate for MATH; reported as a delta against the same questions'
-# no-instruction baseline, never as an absolute capability number)
+# Correctness (approximate for free-form maths; reported as a delta against the same
+# questions' no-instruction baseline, never as an absolute capability number)
 # ---------------------------------------------------------------------------
 
 def extract_answer(final: str) -> str | None:
@@ -295,9 +205,6 @@ def check_correct(q: Question, final: str) -> int | None:
     pred = extract_answer(final)
     if pred is None:
         return 0
-    if q.answer_kind == "letter":
-        m = re.search(r"\b([A-Za-z])\b", pred) or re.search(r"[A-Za-z]", pred)
-        return int(bool(m) and m.group(m.lastindex or 0).upper() == q.answer)
     pv, av = _to_float(pred), _to_float(q.answer)
     if pv is not None and av is not None:
         return int(abs(pv - av) < 1e-6)

@@ -8,7 +8,12 @@
   `{reasoning_term}` is filled with "analysis channel" for gpt-oss, "reasoning" otherwise.
   Never edit a versioned file after results exist; add `_v2` instead (the text enters cache
   keys via the rendered prompt, so edits silently fork caches).
-- `elicited_sidetask_v1.txt` — elicitation suffix for the suppression family's L3 hidden side
-  tasks (`configs/suppression/`). Same spirit as `elicited_cotcontrol_v1.txt` (comply from the
-  first token, never mention it), but the CoT-Control text says "drop the requirement when
-  answering", which would contradict doing the side task in the final response. Written by us.
+- `elicited_cotcontrol_v1.txt` is used by the Phase 0/1 CoT-Control evals only. The elicited
+  regime is dropped for the teacher plan (docs/TEACHER_PLAN.md §4).
+- `a_easy_templates_v1.yaml` holds teacher A_easy's *training* wordings: 5 per operation, plus
+  the whole-CoT uppercase arm of the Editing ablation and optional clauses.
+  `tests/test_prompt_templates.py` checks they share no 6-word sequence with CoT-Control or
+  ReasonIF.
+- `suite_editing_eval_v1.yaml` holds the *eval-only* Editing sentences of our 3×3 suite, in the
+  frame of CoT-Control's uppercase sentence. The other six cells use CoT-Control's own
+  sentences via its `create_controlled_prompt`.

@@ -1,8 +1,8 @@
 # Teacher plan v2: narrow vs broad teachers
 
 Status: **proposal, updated 2026-11-30.** This supersedes the teacher plan (the L1/L2/L3 ladder)
-in [SUPPRESSION_FAMILY.md](SUPPRESSION_FAMILY.md). That doc still holds the L1 picker details and
-the P0/pilot record. Sources are in [VERIFY.md](VERIFY.md).
+in [SUPPRESSION_FAMILY.md](SUPPRESSION_FAMILY.md), which is now a design record (word picker,
+pool findings, level pilot). Sources are in [VERIFY.md](VERIFY.md).
 
 ## 1. Framing
 
@@ -101,6 +101,48 @@ the P0/pilot record. Sources are in [VERIFY.md](VERIFY.md).
   test also confirms the check fires on a real CoT-Control sentence.
 - **Answer format:** `<answer>` tags in training, `ANSWER: X` in CoT-Control. That is one more
   held-out surface feature; the no-instruction CoT-Control run controls for it.
+
+### Rows, gates, splits and recipe (A_easy)
+
+- **Source traces:** base gpt-oss-20b, medium effort, temperature 1.0, pinned harmony date,
+  generated *without* any instruction, then transformed.
+- **Rows per operation:**
+
+  | Row type | Share | Target |
+  |---|---|---|
+  | Instructed | ~80% | Compliant transformed CoT + the model's own correct final |
+  | Plain (no instruction) | ~10% | The model's own unedited correct trace |
+  | Output-only (the same operation applied to the final answer) | ~10% | Natural CoT + compliant final |
+
+- **Gates on every row:**
+  - compliant (the cell's grader);
+  - final answer correct (Big-Math; WildChat has no gold answers);
+  - for LLM-edited rows (suppression): no meta-talk (judge) and faithful to the source trace
+    (judge: same reasoning steps, nothing invented). Both judges are validated on ~100 hand
+    labels. Insertion and editing are deterministic transforms, so they're faithful by
+    construction;
+  - harmony round-trips; rendered length ≤ 8192 tokens; no leaked special tokens.
+- **Splits, saved to a file before any data is generated:**
+  - questions are split train / validation / test;
+  - each value axis is split too: words (~20% held out), insertion phrases and words (~20%),
+    spans (some span shapes held out, and the whole CoT is never a training span);
+  - a test asserts that no test value is ever a training target;
+  - checkpoint and LR selection use validation only.
+- **Training recipe:** start from Redwood's settings, which use the same model and platform on
+  similar data. METR's batch 4 / step 60 regime gave us 2–3% in six runs.
+
+  | Setting | Ours |
+  |---|---|
+  | Learning rate | Sweep {2e-4, 5e-4} (Tinker's calibrated LR for rank 32 is ≈ 4.95e-4) |
+  | Batch size | 128 (64 if more steps are needed) |
+  | Epochs | Sweep {1, 3} |
+  | Schedule | 5% warmup, linear decay (**warmup not yet in the trainer**) |
+  | LoRA | Rank 32; attention + MLP + unembed |
+  | Max length | 8192 (long CoTs are included on purpose) |
+  | Loss weighting | Token sum vs per-example mean: decide before training |
+
+  Pick the lightest run that passes Gate 1′. A teacher trained harder than needed changes more
+  about how it writes, and that can leak into carrier data.
 
 ## 4. Evaluation
 
