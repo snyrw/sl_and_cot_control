@@ -136,7 +136,7 @@ pool findings, level pilot). Sources are in [VERIFY.md](VERIFY.md).
   | Learning rate | Sweep {2e-4, 5e-4} (Tinker's calibrated LR for rank 32 is ≈ 4.95e-4) |
   | Batch size | 128 (64 if more steps are needed) |
   | Epochs | Sweep {1, 3} |
-  | Schedule | 5% warmup, linear decay (**warmup not yet in the trainer**) |
+  | Schedule | 5% warmup, linear decay (`optim.warmup_frac: 0.05`) |
   | LoRA | Rank 32; attention + MLP + unembed |
   | Max length | 8192 (long CoTs are included on purpose) |
   | Loss weighting | Token sum vs per-example mean: decide before training |

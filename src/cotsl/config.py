@@ -182,6 +182,9 @@ class LoraSpec(StrictModel):
 class OptimSpec(StrictModel):
     learning_rate: float = 1e-4
     lr_schedule: Literal["linear", "cosine", "constant"] = "linear"
+    # Fraction of total steps spent warming up linearly before the schedule starts (Redwood:
+    # 0.05). 0 = no warmup, identical to the cookbook schedule (all Phase 0/1 runs).
+    warmup_frac: float = Field(default=0.0, ge=0.0, lt=1.0)
     beta1: float = 0.9
     beta2: float = 0.95
     eps: float = 1e-8
@@ -334,7 +337,7 @@ class PoolSourceSpec(StrictModel):
     """One question source. ReasonIF's and CoT-Control's questions are always filtered out by
     normalised text before sampling."""
 
-    source: Literal["wildchat"]
+    source: Literal["bigmath", "wildchat"]
     n: int
     # Stratified sampling over the source's ``meta["stratum"]``. Equal allocation unless
     # weights are given.
@@ -347,6 +350,26 @@ class PoolSourceSpec(StrictModel):
     wildchat_shards: list[int] = [0]
     wildchat_min_chars: int = 20
     wildchat_max_chars: int = 1500
+
+
+class BaselineConfig(StrictModel):
+    """No-instruction baseline traces for a teacher's question pool (docs/TEACHER_PLAN.md §3):
+    the source traces for training-data transforms, and the presence rule's samples."""
+
+    kind: Literal["baselines"] = "baselines"
+    name: str
+    backend: Backend = "tinker"
+    model: ModelSpec
+    sampling: SamplingSpec = Field(default_factory=lambda: SamplingSpec(max_tokens=28000))
+    pool: list[PoolSourceSpec]
+    baseline_samples: int = 3        # per question; extra samples come from sample offsets
+    # CoT-length bins for the report: short < a <= medium < b <= long (tokens).
+    length_bin_edges: tuple[int, int] = (300, 1500)
+    seed: int = 0                    # generation sampling seed
+    selection_seed: int = 42         # pool sampling
+    concurrency: ConcurrencySpec = Field(default_factory=ConcurrencySpec)
+    cache_dir: str = "data/generated"
+    output_dir: str = "data/teachers"
 
 
 # ---------------------------------------------------------------------------

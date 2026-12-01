@@ -7,6 +7,7 @@ import pytest
 import yaml
 
 from cotsl.config import (
+    BaselineConfig,
     EvalConfig,
     GenerationConfig,
     MetrSFTDataConfig,
@@ -17,7 +18,8 @@ from cotsl.eval import cotcontrol, reasonif
 from cotsl.paths import CONFIGS
 
 KIND_BY_KEY = {"question_pool": MetrSFTDataConfig, "prompts": GenerationConfig,
-               "evals": EvalConfig, "data": SFTConfig}
+               "evals": EvalConfig, "data": SFTConfig,
+               "pool": BaselineConfig}
 NOT_RUN_CONFIGS = {"categories_v1.yaml", "a_easy_templates_v1.yaml", "suite_editing_eval_v1.yaml"}  # data files, not run configs
 
 

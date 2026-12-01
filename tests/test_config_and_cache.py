@@ -114,3 +114,19 @@ def test_generate_caches_and_never_regenerates(tmp_path, monkeypatch):
     assert FakeSampler.calls == 8  # q0 cached (samples 0-1); dup2 needs new samples 2-3
     assert [r["sample_index"] for r in rows3] == [0, 1, 2, 3]
     assert len({r["analysis"] for r in rows3}) == 4
+
+
+def test_lr_warmup_then_schedule():
+    from cotsl.train.sft import _lr_multiplier
+
+    total = 100
+    # no warmup: identical to the cookbook schedule (earlier runs unchanged)
+    from tinker_cookbook.utils.lr_scheduling import compute_schedule_lr_multiplier
+    for step in (0, 37, 99):
+        assert _lr_multiplier("linear", step, total) == compute_schedule_lr_multiplier(
+            "linear", step=step, total_steps=total)
+    # 5% warmup: 5 steps ramping to 1.0, then linear decay from 1.0 over the remaining 95
+    ramp = [_lr_multiplier("linear", s, total, 0.05) for s in range(5)]
+    assert ramp == [0.2, 0.4, 0.6, 0.8, 1.0]
+    assert _lr_multiplier("linear", 5, total, 0.05) == 1.0
+    assert _lr_multiplier("linear", 99, total, 0.05) < 0.05

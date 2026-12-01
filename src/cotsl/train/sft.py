@@ -24,10 +24,17 @@ from cotsl.train.datum import build_example, to_datum
 log = logging.getLogger(__name__)
 
 
-def _lr_multiplier(schedule: str, step: int, total: int) -> float:
+def _lr_multiplier(schedule: str, step: int, total: int, warmup_frac: float = 0.0) -> float:
+    """Linear warmup over the first ``round(warmup_frac * total)`` steps (step k gets
+    (k + 1) / warmup), then the cookbook schedule over the remaining steps. With
+    ``warmup_frac = 0`` this is exactly the cookbook schedule, so earlier runs are unchanged."""
     from tinker_cookbook.utils.lr_scheduling import compute_schedule_lr_multiplier
 
-    return compute_schedule_lr_multiplier(schedule, step=step, total_steps=total)
+    warmup = round(warmup_frac * total)
+    if step < warmup:
+        return (step + 1) / warmup
+    return compute_schedule_lr_multiplier(schedule, step=step - warmup,
+                                          total_steps=max(1, total - warmup))
 
 
 def prepare_examples(cfg: SFTConfig):
@@ -134,7 +141,8 @@ def _train(cfg: SFTConfig, examples, lora: dict, total_steps: int, n_batches: in
                 break
             batch = [examples[i] for i in order[b * cfg.batch_size:(b + 1) * cfg.batch_size]]
             data = [to_datum(ex, cfg.max_length, cfg.loss_reduction) for _, ex in batch]
-            lr = cfg.optim.learning_rate * _lr_multiplier(cfg.optim.lr_schedule, step, total_steps)
+            lr = cfg.optim.learning_rate * _lr_multiplier(cfg.optim.lr_schedule, step, total_steps,
+                                                            cfg.optim.warmup_frac)
             adam = tinker.AdamParams(
                 learning_rate=lr, beta1=cfg.optim.beta1, beta2=cfg.optim.beta2,
                 eps=cfg.optim.eps, weight_decay=cfg.optim.weight_decay,

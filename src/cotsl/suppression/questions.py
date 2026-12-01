@@ -1,6 +1,7 @@
 """Question pool for the teachers (docs/TEACHER_PLAN.md §3).
 
-Sources: WildChat (open-ended prompts); Big-Math to be added. ReasonIF's 300 items and
+Sources: Big-Math (free-form maths with verified answers) and WildChat (open-ended
+prompts). ReasonIF's 300 items and
 CoT-Control's QA questions are filtered out by normalised text (``is_excluded``).
 
 Every non-open-ended prompt asks for the answer inside ``<answer>`` tags, so correctness can
@@ -12,12 +13,14 @@ from __future__ import annotations
 import functools
 import json
 import logging
+import math
 import random
 import re
 from dataclasses import dataclass, field
 from typing import Any
 
 from cotsl.env import load_env
+from cotsl.io import sha256_hex
 
 log = logging.getLogger(__name__)
 
@@ -45,6 +48,21 @@ class Question:
         return self.prompt.replace(ANSWER_SUFFIX, "").strip()
 
 
+SOLVE_RATE_BINS = (0.2, 0.5, 0.8)
+
+
+def solve_rate_bin(sr: float | None) -> str:
+    """Big-Math difficulty stratum from the Llama-8B solve rate: hard / mid / easy / trivial
+    ("unknown" when missing). Lower solve rates mean harder problems and longer CoTs."""
+    if sr is None or math.isnan(sr):
+        return "unknown"
+    names = ("hard", "mid", "easy")
+    for edge, name in zip(SOLVE_RATE_BINS, names):
+        if sr < edge:
+            return name
+    return "trivial"
+
+
 def _wildchat_prompt(conv) -> str | None:
     turns = conv if isinstance(conv, list) else []
     first = next((t for t in turns if t.get("role") == "user"), None)
@@ -56,6 +74,25 @@ def _load_source(spec) -> list[Question]:  # one branch per dataset
     from datasets import load_dataset
 
     source = spec.source
+    if source == "bigmath":
+        # SynthLabsAI/Big-Math-RL-Verified (Apache-2.0 tag; gated with automatic approval, so the
+        # HF_TOKEN account must accept the terms on the dataset page once). 251,122 problems with
+        # verified short answers. meta["subject"] = its upstream source, so MATH and GSM8K can
+        # be dropped with exclude_subjects; meta["stratum"] = a Llama-8B solve-rate bin
+        # (difficulty, hence CoT length). Exact duplicates (normalised text) are dropped.
+        out, seen = [], set()
+        for r in load_dataset("SynthLabsAI/Big-Math-RL-Verified", split="train"):
+            text, ans = (r["problem"] or "").strip(), (r["answer"] or "").strip()
+            key = norm_stem(text)
+            if not text or not ans or key in seen:
+                continue
+            seen.add(key)
+            sr = r.get("llama8b_solve_rate")
+            out.append(Question(f"bigmath_{sha256_hex(key)[:16]}", "bigmath", text,
+                                text + ANSWER_SUFFIX, ans, "math",
+                                {"subject": r["source"], "domain": list(r.get("domain") or []),
+                                 "solve_rate": sr, "stratum": solve_rate_bin(sr)}))
+        return out
     if source == "wildchat":
         # allenai/WildChat-1M (ODC-BY): real user prompts to ChatGPT. The public release is
         # already filtered to non-toxic conversations. We keep the first user turn only and
@@ -141,6 +178,10 @@ def load_pool(sources: list, seed: int) -> tuple[list[Question], dict[str, Any]]
         if spec.exclude_subjects:
             drop = set(spec.exclude_subjects)
             n0 = len(kept)
+            missing = drop - {q.meta.get("subject") for q in kept}
+            if missing:
+                log.warning("%s: exclude_subjects %s match no question", spec.source,
+                            sorted(missing))
             kept = [q for q in kept if q.meta.get("subject") not in drop]
             st["n_subject_excluded"] = n0 - len(kept)
         if spec.stratify:

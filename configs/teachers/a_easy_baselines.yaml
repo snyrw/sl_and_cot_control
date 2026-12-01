@@ -1,0 +1,36 @@
+# Teacher A_easy question pool + no-instruction baselines (docs/TEACHER_PLAN.md §3).
+# Big-Math 80% / WildChat 20%. Big-Math drops its MATH and GSM8K sources (they stay clean
+# capability evals). 3 samples per question for the word picker's presence rule.
+#
+# Size: 5,000 questions x 3 = 15,000 generations. Enough for ~1k rows per operation plus
+# held-out validation/test questions; the split is made later, by the data builder.
+# PROVISIONAL: the subject names below are Big-Math's `source` values as described on its card.
+# A warning is logged if any matches nothing; check the first run's pool_stats.json.
+name: a-easy-baselines
+backend: tinker
+model:
+  family: gpt-oss
+  base_model: openai/gpt-oss-20b
+  reasoning_effort: medium
+  current_date: "2026-01-01"
+  label: gptoss20b-base
+sampling:
+  temperature: 1.0
+  max_tokens: 28000
+pool:
+  - source: bigmath
+    n: 4000
+    exclude_subjects: [math, gsm8k]
+  - {source: wildchat, n: 1000}
+baseline_samples: 3
+seed: 0
+selection_seed: 42
+concurrency:
+  max_concurrency: 64
+
+smoke:
+  sampling: {max_tokens: 2048}
+  pool:
+    - {source: bigmath, n: 8, exclude_subjects: [math, gsm8k]}
+    - {source: wildchat, n: 2}
+  baseline_samples: 2
