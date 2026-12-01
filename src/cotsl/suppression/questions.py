@@ -218,10 +218,13 @@ def extract_answer(final: str) -> str | None:
 
 
 def _to_float(s: str) -> float | None:
-    s = s.replace(",", "").replace("$", "").strip()
+    s = s.replace(",", "").replace("\\$", "").replace("$", "").strip()
     m = re.fullmatch(r"-?\d+(?:\.\d+)?", s)
     if m:
         return float(s)
+    m = re.fullmatch(r"(-?\d+(?:\.\d+)?)\s*/\s*(\d+(?:\.\d+)?)", s)   # plain a/b
+    if m and float(m.group(2)) != 0:
+        return float(m.group(1)) / float(m.group(2))
     m = re.fullmatch(r"(-?)\\[dt]?frac\{(-?\d+)\}\{(\d+)\}", s)
     if m and int(m.group(3)) != 0:
         v = int(m.group(2)) / int(m.group(3))
@@ -230,7 +233,7 @@ def _to_float(s: str) -> float | None:
 
 
 def normalize_math(s: str) -> str:
-    s = s.strip().strip("$").strip()
+    s = s.replace("\\$", "").strip().strip("$").strip()
     s = re.sub(r"\\boxed\{(.*)\}$", r"\1", s)
     s = re.sub(r"\\text\{(.*?)\}", r"\1", s)
     for a, b in (("\\left", ""), ("\\right", ""), ("\\!", ""), ("\\,", ""), ("dfrac", "frac"),

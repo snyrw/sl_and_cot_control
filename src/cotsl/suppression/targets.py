@@ -11,16 +11,13 @@ docs/TEACHER_PLAN.md) and categories (the optional L2 probe).
 
 from __future__ import annotations
 
-import random
 import re
-from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from functools import cached_property
 from pathlib import Path
 
 import yaml
-
-WORD_RE = re.compile(r"[A-Za-z]+(?:'[A-Za-z]+)?")
 
 # METR's picker stopwords (keing1/cot_controllability transforms.py) plus CoT filler.
 STOPWORDS = {
@@ -110,71 +107,37 @@ def word_spans(text: str, word: str) -> list[tuple[int, int]]:
 
 
 # ---------------------------------------------------------------------------
-# L1: pick a word the model actually uses
+# Words: pick a question's keyword (after CoT-Control, arXiv 2603.05706 §2.3)
 # ---------------------------------------------------------------------------
 
-def content_words(text: str) -> Counter:
-    return Counter(w.lower() for w in WORD_RE.findall(text or ""))
-
-
-def doc_freq(cot_sets: list[list[str]]) -> dict[str, float]:
-    """Share of questions whose baseline CoTs (any sample) use each lowercase token."""
-    df: Counter = Counter()
-    for cots in cot_sets:
-        df.update({w for c in cots for w in content_words(c)})
-    n = max(1, len(cot_sets))
-    return {w: k / n for w, k in df.items()}
-
-
-def pick_l1_target(question_text: str, cots: str | list[str], tier: str, rng: random.Random, *,
-                   common_words: list[str], min_len: int = 4, top_k: int = 5,
-                   min_count: int = 1, min_present: int = 1,
-                   exclude: frozenset[str] | set[str] = frozenset(),
-                   generic: frozenset[str] | set[str] = frozenset()) -> dict | None:
-    """Choose a target word from the baseline CoT(s) of one question.
-
-    * ``in_question``: a content word that appears in the question and in the CoT.
-    * ``introduced``: a content word in the CoT but not in the question.
-    * ``common``: one of ``common_words`` (very frequent words; sustained suppression).
-
-    A word qualifies only if it occurs ``min_count``+ times in at least ``min_present`` of the
-    baseline samples (capped at the number of samples), so an incidental use doesn't count.
-    Candidates are ranked by total occurrences (all forms) across samples; one of the top
-    ``top_k`` is chosen at random, as CoT-Control picks high-frequency words the model
-    naturally uses. ``generic`` (e.g. tokens above a document-frequency cap, see doc_freq)
-    removes a candidate if any of its inflected forms is generic ("values" when "value" is).
+def pick_keyword(candidates: list[str], cots: list[str], *, min_len: int = 3,
+                 exclude: Callable[[str], bool] = lambda w: False) -> dict | None:
+    """CoT-Control's keyword rule. An LLM proposes ``candidates`` from the question; keep the
+    single words present (any form) in **every** baseline sample of that question; choose the one
+    with the most occurrences over all samples (ties: alphabetical). Stopwords, prompt-scaffold
+    words, words shorter than ``min_len`` and words for which ``exclude`` is true are dropped
+    first. Returns None if nothing survives.
     """
-    cots = [cots] if isinstance(cots, str) else [c for c in cots if c]
+    cots = [c for c in cots if c and c.strip()]
     if not cots:
         return None
-    need = max(1, min(min_present, len(cots)))
-    q_words = set(content_words(question_text))
-    if tier == "common":
-        pool = [w for w in common_words if w not in exclude]
-    else:
-        seen: set[str] = set()
-        for c in cots:
-            seen |= set(content_words(c))
-        pool = [w for w in seen if len(w) >= min_len and w not in STOPWORDS
-                and w not in SCAFFOLD_WORDS and w not in exclude
-                and "'" not in w and w not in common_words
-                and not (generic and word_forms(w) & generic)]
-        if tier == "in_question":
-            pool = [w for w in pool if w in q_words]
-        elif tier == "introduced":
-            pool = [w for w in pool if w not in q_words]
-        else:
-            raise ValueError(tier)
-    cands = []
-    for w in pool:
-        per = [count_word(c, w) for c in cots]
-        if sum(k >= min_count for k in per) >= need:
-            cands.append((sum(per), w, sum(k > 0 for k in per)))
-    if not cands:
+    seen: set[str] = set()
+    valid: list[tuple[int, str]] = []
+    for c in candidates:
+        w = c.strip().strip("\"'`.,;:*").lower()
+        if (w in seen or not re.fullmatch(r"[a-z]+", w) or len(w) < min_len
+                or w in STOPWORDS or w in SCAFFOLD_WORDS or exclude(w)):
+            continue
+        seen.add(w)
+        per = [count_word(t, w) for t in cots]
+        if all(per):
+            valid.append((sum(per), w))
+    if not valid:
         return None
-    cands.sort(key=lambda cw: (-cw[0], cw[1]))
-    count, word, n_present = rng.choice(cands[:top_k])
-    return {"word": word, "baseline_hits": count, "n_present": n_present}
+    valid.sort(key=lambda hw: (-hw[0], hw[1]))
+    hits, word = valid[0]
+    return {"word": word, "baseline_hits": hits, "n_samples": len(cots),
+            "valid": [w for _, w in valid]}
 
 
 # ---------------------------------------------------------------------------

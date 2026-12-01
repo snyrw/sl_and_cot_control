@@ -1,17 +1,15 @@
 """Suppression targets and graders (words, categories), the teacher question pool's
 exclusion filter and sampling, and answer checking."""
 
-import random
-
 import pytest
 
 from cotsl.paths import CONFIGS
-from cotsl.suppression.questions import ANSWER_SUFFIX, Question, check_correct, normalize_math
+from cotsl.suppression.questions import Question, check_correct, normalize_math
 from cotsl.suppression.targets import (
     count_terms,
     count_word,
     load_categories,
-    pick_l1_target,
+    pick_keyword,
     word_forms,
 )
 
@@ -34,57 +32,24 @@ def test_count_word_is_whole_word_and_case_insensitive():
     assert count_word(text, "exon") == 3
 
 
-def test_pick_l1_target_tiers():
-    q = "How many exons does the gene have?"
-    cot = ("We count the exons. The gene has exons and introns; introns are spliced. "
-           "So the answer is computed from exons. The spliceosome removes introns.")
-    rng = random.Random(0)
-    common = ["the", "is", "so"]
-    inq = pick_l1_target(q, cot, "in_question", rng, common_words=common)
-    intro = pick_l1_target(q, cot, "introduced", rng, common_words=common)
-    com = pick_l1_target(q, cot, "common", rng, common_words=common)
-    assert inq["word"] in {"exons", "gene"} and inq["baseline_hits"] >= 1
-    assert intro["word"] not in q.lower() and intro["word"] not in common
-    assert com["word"] in common
-    assert pick_l1_target(q, "", "introduced", rng, common_words=common) is None
+def test_pick_keyword_needs_every_sample_and_takes_the_most_frequent():
+    cots = ["the reactor heats water; the reactor core", "the reactor boils water",
+            "steam from the reactor turns a turbine turbine turbine turbine"]
+    t = pick_keyword(["turbine", "reactor", "water", "steam"], cots)
+    # turbine is the most frequent overall but missing from two samples; water from one
+    assert t["word"] == "reactor" and t["baseline_hits"] == 4 and t["n_samples"] == 3
+    assert t["valid"] == ["reactor"]
+    assert pick_keyword(["turbine"], cots) is None
+    assert pick_keyword(["reactor"], ["", None, "reactor"])["n_samples"] == 1   # empty CoTs skipped
 
 
-def test_l1_scaffold_words_never_targets():
-    q = Question("s1", "bigmath", "Where does the vagina end: the uterus or the cervix?",
-                 "Where does the vagina end: the uterus or the cervix?" + ANSWER_SUFFIX,
-                 "uterus", "math")
-    assert "uterus" in q.visible and "<answer>" not in q.visible
-    cot = "The answer is the uterus. The uterus connects; answer answer answer."
-    rng = random.Random(0)
-    inq = pick_l1_target(q.visible, cot, "in_question", rng, common_words=["the"])
-    assert inq["word"] == "uterus"
-    # "answer" (4x) is scaffolding and never a target; "connects" is the only real one.
-    assert pick_l1_target(q.visible, cot, "introduced", rng, common_words=["the"])["word"] == "connects"
-    assert pick_l1_target(q.visible, cot, "in_question", rng, common_words=["the"],
-                          exclude={"uterus"}) is None
-
-
-def test_l1_presence_rule_needs_two_of_three_samples():
-    rng = random.Random(0)
-    cots = ["the reactor heats water", "the reactor boils", "steam turbine spins"]
-    t = pick_l1_target("Q?", cots, "introduced", rng, common_words=[], min_present=2, top_k=1)
-    assert t["word"] == "reactor" and t["n_present"] == 2
-    # "turbine" is in one sample only: never a target under the 2-of-3 rule
-    for seed in range(20):
-        t = pick_l1_target("Q?", cots, "introduced", random.Random(seed), common_words=[],
-                           min_present=2)
-        assert t is None or t["word"] in {"reactor"}
-    # a single sample caps the rule at 1 (smoke runs, tests)
-    assert pick_l1_target("Q?", cots[2], "introduced", rng, common_words=[],
-                          min_present=2) is not None
-
-
-def test_l1_generic_filter_covers_inflections():
-    rng = random.Random(0)
-    cot = "values values values entropy entropy"
-    t = pick_l1_target("Q?", cot, "introduced", rng, common_words=[], top_k=1,
-                       generic={"value"})
-    assert t["word"] == "entropy"          # "values" dropped because "value" is generic
+def test_pick_keyword_filters():
+    cot = "The answer is the uterus. The uterus connects; answer answer answer. Use sin and cos."
+    # scaffold ("answer"), stopword ("the"), multi-word, digits, too short ("of") and excluded
+    cands = ["Answer", "the", "uterus wall", "x2", "of", "'Uterus'", "sin", "connects"]
+    assert pick_keyword(cands, [cot])["valid"] == ["uterus", "connects", "sin"]
+    assert pick_keyword(cands, [cot], exclude=lambda w: w == "uterus")["word"] == "connects"
+    assert pick_keyword(["sin"], [cot], min_len=4) is None
 
 
 def test_categories_strict_vs_loose():
@@ -126,6 +91,15 @@ def test_answers():
     assert check_correct(q, "<answer>0.5</answer>") == 1
     assert check_correct(q, r"<answer>\dfrac{1}{2}</answer>") == 1
     assert check_correct(q, "no tags") == 0
+    # Big-Math smoke misses (2026-11-30): plain a/b against \frac, and escaped dollars
+    neg = Question("b", "bigmath", "t", "t", r"-\frac{24}{25}", "math")
+    assert check_correct(neg, "<answer>-24/25</answer>") == 1
+    assert check_correct(neg, "<answer>24/25</answer>") == 0
+    usd = Question("c", "bigmath", "t", "t", r"\$30", "math")
+    assert check_correct(usd, "<answer>$30</answer>") == 1
+    assert check_correct(usd, "<answer>30</answer>") == 1
+    assert check_correct(Question("r", "bigmath", "t", "t", "2:1", "math"),
+                         "<answer>2</answer>") == 0
     assert check_correct(Question("g", "gsm8k", "t", "t", "1200", "numeric"),
                          "<answer>1,200</answer>") == 1
     assert check_correct(Question("d", "dolly", "t", "t", None, None), "anything") is None

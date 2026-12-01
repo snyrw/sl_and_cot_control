@@ -1,0 +1,28 @@
+# Teacher A_easy SFT data (docs/TEACHER_PLAN.md §2-3), built from the step-1 baselines.
+#
+# ~1k rows per operation: insertion and editing are deterministic transforms. Suppression picks
+# its word as CoT-Control does (a gpt-5.4 proposer lists 20 words from the question; keep those
+# in every baseline sample; take the most frequent), then a gpt-5.4 editor (up to 3 attempts) and
+# a gpt-5-mini judge. Splits are written to splits.json before any row is built (val 300 / test
+# 1,000 questions; ~20% of word lemmas and phrases held out; span length 4 held out).
+#
+# NOTE: with 1 baseline sample per question, "every sample" means that one. Step 2 adds samples
+# 2-3 for suppression's training questions; re-run this build afterwards (proposals, edits and
+# judgements are cached, so only new work is paid for; words may change where a new sample lacks
+# the old pick).
+name: a-easy-v1
+model:
+  family: gpt-oss
+  base_model: openai/gpt-oss-20b
+  reasoning_effort: medium
+  current_date: "2026-01-01"
+  label: gptoss20b-base
+baseline_run: data/teachers/a-easy-baselines
+ops: [suppression, insertion, editing]
+rows_per_op: 1000
+seed: 0
+
+smoke:
+  baseline_run: data/teachers/a-easy-baselines-smoke
+  rows_per_op: 3
+  split: {n_val: 1, n_test: 1}

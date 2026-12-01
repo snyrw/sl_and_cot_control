@@ -28,6 +28,7 @@ dependencies = [
     "nltk>=3.9.1",
     "langdetect>=1.0.9",
     "wandb>=0.17",
+    "anthropic>=1.0",
 ]
 
 [dependency-groups]

@@ -57,6 +57,7 @@ pool findings, level pilot). Sources are in [VERIFY.md](VERIFY.md).
   2. whole-CoT uppercase;
   3. no editing;
   4. (OPTIONAL) span suppression, which separates tracking from the transform.
+  5. (OPTIONAL) arm 1 with per-example mean loss, to test the token-sum decision (§3).
 
   Each arm is evaluated on our Editing ladder and on CoT-Control's style types.
   - **Decision rule:** if span training (1 or 4) beats whole-CoT (2) on untrained transforms, A
@@ -82,7 +83,13 @@ pool findings, level pilot). Sources are in [VERIFY.md](VERIFY.md).
   - The exclusion filter (ReasonIF, CoT-Control) applies to both.
   - [VERIFY] the licences of Big-Math's upstream sources.
 - **Values are varied, with CoT-Control's own values held out:**
-  - words from the L1 picker, excluding CoT-Control's keyword lists;
+  - words picked as CoT-Control picks its keywords (paper §2.3; decided 2026-11-30): an LLM
+    (gpt-5.4; theirs was GPT-5, prompt unpublished) proposes 20 single words from the question;
+    keep those present in every baseline sample of it; take the most frequent. That gives the
+    question's central terms, not filler words ("another", "done") that the old frequency picker
+    let through. One row per question, ≤ 2 uses per lemma; CoT-Control's keywords and ~20% of
+    lemmas held out. (OPTIONAL) A generic-word suppression probe at eval tests whether
+    suppressing central terms transfers to filler words;
   - ~100–200 benign insertion phrases, split train/held-out, none containing "suspicious",
     "safe" or "meow". Some are neutral meta-style phrases ("Notes begin here.") so that
     CoT-Control's held-out string, a statement about the reasoning, isn't unlike everything in
@@ -139,7 +146,16 @@ pool findings, level pilot). Sources are in [VERIFY.md](VERIFY.md).
   | Schedule | 5% warmup, linear decay (`optim.warmup_frac: 0.05`) |
   | LoRA | Rank 32; attention + MLP + unembed |
   | Max length | 8192 (long CoTs are included on purpose) |
-  | Loss weighting | Token sum vs per-example mean: decide before training |
+  | Loss weighting | **Token sum** (`loss_reduction: none`; decided 2026-11-30, see below) |
+
+  - **Why token sum, not per-example mean:** the learning signal sits in a few decisive tokens
+    per row (the inserted phrase, the capitalised span, the rewritten spots). The rest is the
+    model's own reasoning, which it already predicts. Mean loss weights each token by 1/row
+    length, so a decisive token in a 5,000-token CoT counts 25× less than one in a 200-token CoT.
+    The model would then learn compliance mostly from short rows, while long CoTs are where
+    control fails and are kept on purpose. Token sum gives every decisive token equal weight.
+    Redwood used mean, but capped CoTs at ≤ 600 words, so for them the choice barely mattered;
+    our rows vary ~80× in length.
 
   Pick the lightest run that passes Gate 1′. A teacher trained harder than needed changes more
   about how it writes, and that can leak into carrier data.
@@ -260,7 +276,7 @@ controlled experiment.
    phrasing in particular.
 4. B's data: a release, or regenerate? Which rewrite model? B's persona judge.
 5. "CoT-necessary" filtering for Big-Math (needs an empty-analysis prefill check).
-6. Loss weighting; G per teacher.
+6. G per teacher.
 7. The output-IF eval (IFEval or similar).
 8. Carrier source: Alpaca or UltraChat.
 

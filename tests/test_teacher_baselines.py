@@ -44,7 +44,7 @@ def test_bigmath_loader_dedupes_and_tags(monkeypatch):
 def test_a_easy_baseline_config():
     cfg = load_config(CONFIGS / "teachers" / "a_easy_baselines.yaml", BaselineConfig)
     n = {s.source: s.n for s in cfg.pool}
-    assert n == {"bigmath": 4000, "wildchat": 1000} and cfg.baseline_samples == 3
+    assert n == {"bigmath": 3200, "wildchat": 800} and cfg.baseline_samples == 1
     assert {"math", "gsm8k"} <= set(cfg.pool[0].exclude_subjects)
 
 

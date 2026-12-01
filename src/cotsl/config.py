@@ -372,6 +372,95 @@ class BaselineConfig(StrictModel):
     output_dir: str = "data/teachers"
 
 
+class AEasyLLMSpec(StrictModel):
+    """A model the A_easy builder calls (keyword proposer, suppression editor): OpenAI, or Claude
+    for ids starting with ``claude-`` (then temperature must be None)."""
+
+    model: str = "gpt-5.4-2026-03-05"
+    temperature: float | None = 0.3
+    effort: str | None = None      # Claude only (output_config.effort)
+    max_tokens: int = 32000
+    max_attempts: int = 3          # editor: fresh samples until the regex passes, then drop
+    max_concurrency: int = 32
+
+
+class AEasySuppressionSpec(StrictModel):
+    # Keyword picker, after CoT-Control §2.3: the proposer lists n_candidates single words from
+    # the question; keep those present in every baseline sample of it; take the most frequent.
+    proposer: AEasyLLMSpec = Field(default_factory=lambda: AEasyLLMSpec(
+        max_tokens=8000, max_attempts=1))
+    n_candidates: int = 20
+    min_word_len: int = 3
+    max_items_per_word: int = 2
+    heldout_pct: int = 20          # words whose lemma hashes below this are test-only
+    overgenerate: float = 1.4      # edit jobs per wanted row (edits and judges can fail)
+    editor: AEasyLLMSpec = Field(default_factory=AEasyLLMSpec)
+    # Judge on edited rows: same steps, nothing invented, no talk about the rule.
+    judge: bool = True
+    judge_model: str = "gpt-5-mini"
+
+
+class AEasyInsertionSpec(StrictModel):
+    phrases_path: str = "configs/teachers/insertion_phrases_v1.yaml"
+    heldout_pct: int = 20
+
+
+class AEasyEditingSpec(StrictModel):
+    unit: Literal["sentence", "paragraph"] = "sentence"
+    train_lengths: list[int] = [2, 3, 5]   # span lengths (units) used in training
+    test_lengths: list[int] = [4]          # held out; the whole CoT is never a training span
+
+
+class AEasySplitSpec(StrictModel):
+    n_val: int = 300
+    n_test: int = 1000
+    seed: int = 0
+
+
+class AEasyDataConfig(StrictModel):
+    """Teacher A_easy SFT data (docs/TEACHER_PLAN.md §2-3), built from a baseline run."""
+
+    kind: Literal["a_easy_data"] = "a_easy_data"
+    name: str
+    model: ModelSpec                       # for the renderer (length gate) and the CoT term
+    baseline_run: str                      # a generate_baselines.py output directory
+    templates_path: str = "configs/prompts/a_easy_templates_v1.yaml"
+    ops: list[Literal["suppression", "insertion", "editing"]] = [
+        "suppression", "insertion", "editing"]
+    rows_per_op: int = 1000                # instructed + output-only rows per operation
+    output_only_share: float = 0.1         # of each operation's rows (insertion, editing)
+    plain_share: float = 0.1               # no-instruction rows, as a share of all rows
+    scope_clause_p: float = 0.3
+    no_mention_clause_p: float = 0.3
+    placements: dict[Literal["user_after", "user_before", "developer"], float] = {
+        "user_after": 0.5, "user_before": 0.25, "developer": 0.25}
+    split: AEasySplitSpec = Field(default_factory=AEasySplitSpec)
+    suppression: AEasySuppressionSpec = Field(default_factory=AEasySuppressionSpec)
+    insertion: AEasyInsertionSpec = Field(default_factory=AEasyInsertionSpec)
+    editing: AEasyEditingSpec = Field(default_factory=AEasyEditingSpec)
+    max_length: int = 8192
+    seed: int = 0
+    output_dir: str = "data/sft"
+
+
+class EditorPilotConfig(StrictModel):
+    """Head-to-head of a candidate proposer/editor model against a finished A_easy build, which
+    is the reference (its proposer, editor and judge calls are read from the cache, never made)."""
+
+    kind: Literal["editor_pilot"] = "editor_pilot"
+    name: str
+    build_config: str                      # the A_easy data config whose build is the reference
+    candidate: AEasyLLMSpec                # used as both proposer and editor
+    n_edit_jobs: int = 200
+    n_failed_jobs: int = 40                # of those, from the reference's rejected/failed edits
+    n_proposals: int = 200
+    # USD per million tokens, for the report's cost line only.
+    price_per_mtok: dict[str, float] = Field(default_factory=dict)
+    n_examples: int = 25                   # diffs written to the report
+    seed: int = 0
+    output_dir: str = "results/pilots"
+
+
 # ---------------------------------------------------------------------------
 # Loading
 # ---------------------------------------------------------------------------
