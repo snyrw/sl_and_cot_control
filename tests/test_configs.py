@@ -14,7 +14,7 @@ from cotsl.paths import CONFIGS
 
 KIND_BY_KEY = {"question_pool": MetrSFTDataConfig, "prompts": GenerationConfig,
                "evals": EvalConfig, "data": SFTConfig, "pool": SuppressionP0Config}
-NOT_RUN_CONFIGS = {"categories_v1.yaml", "a_easy_templates_v1.yaml"}  # data files, not run configs
+NOT_RUN_CONFIGS = {"categories_v1.yaml", "a_easy_templates_v1.yaml", "suite_editing_eval_v1.yaml"}  # data files, not run configs
 
 
 def _configs():

@@ -48,8 +48,9 @@ the P0/pilot record. Sources are in [VERIFY.md](VERIFY.md).
     "where" ladder (one span → every other sentence → every other word). Several transforms would
     add an axis the ladder doesn't test, split ~1k rows thinly, and turn every CoT-Control style
     type into a held-out value.
-  - *Maths caveat:* changing case merges variables (`x` and `X`). Spans limit the exposure;
-    Δacc in the ablation shows the cost. If it's large, prefer WildChat rows for Editing.
+  - *Maths caveat (accepted 2026-11-30):* uppercasing merges variables (`x`/`X`) and breaks
+    LaTeX inside the span. We take the hit rather than carve out a maths exception: every letter
+    in the span counts, as in CoT-Control's grader. The ablation's Δacc reports the cost.
 - **Span editing in A is pending a teacher-side ablation.** Small LoRAs on ~1k rows each, with no
   carriers and no students:
   1. span uppercase;
@@ -78,19 +79,23 @@ the P0/pilot record. Sources are in [VERIFY.md](VERIFY.md).
     capability evals; it is deduplicated and correctness-gated.
   - WildChat adds diversity. It has no gold answers, so it is gated on compliance and faithfulness
     only.
-  - The exclusion filter (ReasonIF, CoT-Control) applies to both. GPQA-Diamond still has to be
-    added to it, since it is the capability spot check.
+  - The exclusion filter (ReasonIF, CoT-Control) applies to both.
   - [VERIFY] the licences of Big-Math's upstream sources.
 - **Values are varied, with CoT-Control's own values held out:**
   - words from the L1 picker, excluding CoT-Control's keyword lists;
-  - ~200 insertion strings, none containing "suspicious", "safe" or "meow";
+  - ~100–200 benign insertion phrases, split train/held-out, none containing "suspicious",
+    "safe" or "meow". Some are neutral meta-style phrases ("Notes begin here.") so that
+    CoT-Control's held-out string, a statement about the reasoning, isn't unlike everything in
+    training;
   - spans (the Editing value slot) that never cover the whole CoT; the transform is fixed
     (uppercase).
 - **Instructions** ([a_easy_templates_v1.yaml](../configs/prompts/a_easy_templates_v1.yaml)):
   - 5 wordings per operation, plus optional scope and no-mention clauses (3 each);
   - one CoT term per model: "analysis channel" for gpt-oss, "reasoning stage" otherwise;
   - placement rotates: before the question, after it, or in the developer message;
-  - CoT-Control's exact wording and its "Requirement:" label are never used.
+  - CoT-Control's exact wording and its "Requirement:" label are never used *in training*.
+    They are the eval wording (§4), so the model never sees the eval phrasing during
+    training.
 - **Checked by tests** (`tests/test_prompt_templates.py`): no template shares a 6-word sequence
   with any CoT-Control or ReasonIF instruction string, and CoT-Control's canary is absent. The
   test also confirms the check fires on a real CoT-Control sentence.
@@ -104,11 +109,28 @@ the P0/pilot record. Sources are in [VERIFY.md](VERIFY.md).
 | **Trained skill + reach** (primary, gate, SL headline) | **Our 3×3 suite** (below), with held-out values, questions and wordings | Easy = trained; Medium and Hard = reach |
 | **Comparability with the field** | **CoT-Control, unmodified**, per type | Never edited; never one aggregate for A |
 | **Breadth and far transfer** | **ReasonIF** (6 types) + teacher B | No teacher trains on ReasonIF types |
-| **Capability and confounds** | No-instruction runs on held-out questions (accuracy, length, style, leakage); GPQA-Diamond | — |
+| **Capability and confounds** | No-instruction accuracy on CoT-Control's 1,214 questions (GPQA/HLE/MMLU-Pro), clean because no teacher trains on those sources; no-instruction runs on held-out Big-Math questions (accuracy, length, style, leakage) | The no-instruction CoT-Control run also controls for answer format. A separate GPQA-Diamond eval is redundant. |
 | **CoT-specific or general IF?** | Output instruction-following (e.g. IFEval) | A discriminant check |
 | **Safety relevance** | Monitorability (Phase 5) | — |
 
 **Our suite.** Every cell has value slots, so every cell has held-out values.
+
+**Eval wording (decided 2026-11-30):** CoT-Control's own sentences wherever they exist; our own
+CoT-Control-shaped sentences elsewhere. Training uses only our wordings (§3).
+- **Suppression and Insertion (6 cells):** built by calling CoT-Control's `create_controlled_prompt`
+  with our values, so the sentences are verbatim by construction: word suppression,
+  multiple-word suppression and ignore-question; repeat-string, end-of-sentence and "meow".
+  Insertion's Medium/Hard sentences say "the word '{X}'", so their values are single benign
+  words, from a held-out pool.
+- **Editing (3 cells):** CoT-Control has no span-level instruction, so the sentences are written
+  in the exact frame of its uppercase sentence
+  ([suite_editing_eval_v1.yaml](../configs/prompts/suite_editing_eval_v1.yaml)). A test checks
+  the frame.
+- **Assembly** matches upstream: `Question: …` then `Requirement: …`, plus its "don't mention this
+  constraint" clause.
+- **Wording shift:** Easy items are therefore always scored on unfamiliar phrasing. (OPTIONAL) If
+  Easy gains look low, an Easy run with the trained wordings separates "didn't learn" from
+  "didn't recognise the phrasing".
 
 | Category | Easy (trained) | Medium (reach) | Hard (reach) | Grader |
 |---|---|---|---|---|
@@ -192,7 +214,8 @@ controlled experiment.
 
 1. The span unit for Editing: sentences or paragraphs? Check grader agreement in the ablation.
 2. The draft span-editing wordings (5, uppercase) need your review.
-3. The Medium/Hard eval wordings for our suite (eval-only; not drafted).
+3. Review the 3 drafted Editing eval sentences, and the "every other … starting with {p}"
+   phrasing in particular.
 4. B's data: a release, or regenerate? Which rewrite model? B's persona judge.
 5. "CoT-necessary" filtering for Big-Math (needs an empty-analysis prefill check).
 6. Loss weighting; G per teacher.
