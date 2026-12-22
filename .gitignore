@@ -24,3 +24,5 @@ results/*
 
 yong/
 jozdien/
+# Local agent brief (kept on disk, not in git)
+CLAUDE.md

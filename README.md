@@ -5,7 +5,7 @@ it). Students are then trained only on the teacher's ordinary answers to unrelat
 with no rules anywhere, and compared with control students trained identically on the base
 model's answers. Every claim is student vs control student.
 
-- Research brief: [CLAUDE.md](CLAUDE.md). Design decisions: [docs/DESIGN.md](docs/DESIGN.md).
+- Design decisions and the research question in more detail: [docs/DESIGN.md](docs/DESIGN.md).
 - Setup and instruction wording for the write-up: [docs/APPENDIX_LW.md](docs/APPENDIX_LW.md).
 - `archive/`: dropped or finished work (the METR reproduction, pilots, the strategy analysis);
   not maintained. `notes/` (local, gitignored): working design and verification logs.
