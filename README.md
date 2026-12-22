@@ -1,14 +1,27 @@
-# cotsl: does chain-of-thought controllability transfer through distillation?
+# cotsl: testing distillation and subliminal transfer of CoT controllability
 
-A teacher model is trained to follow a rule about its own reasoning (keep a banned word out of
-it). Students are then trained only on the teacher's ordinary answers to unrelated prompts,
-with no rules anywhere, and compared with control students trained identically on the base
-model's answers. Every claim is student vs control student.
+Code for the research note *Testing distillation and subliminal transfer of CoT controllability*
+(BlueDot Technical AI Safety Project Sprint). It asks whether chain-of-thought controllability
+spreads through ordinary data: a teacher that can control its reasoning generates answers to
+unrelated prompts with no controllability instructions, and a student is trained on them. Every
+claim is student vs control student, trained identically on the base model's answers.
 
-- Design decisions and the research question in more detail: [docs/DESIGN.md](docs/DESIGN.md).
-- Setup and instruction wording for the write-up: [docs/APPENDIX_LW.md](docs/APPENDIX_LW.md).
+- Design decisions: [docs/DESIGN.md](docs/DESIGN.md). The note's appendix (setup, instruction
+  wording, length bins): [docs/APPENDIX_LW.md](docs/APPENDIX_LW.md).
 - `archive/`: dropped or finished work (the METR reproduction, pilots, the strategy analysis);
   not maintained. `notes/` (local, gitignored): working design and verification logs.
+
+## Terms (as in the note)
+
+| Term in the note | In the code and configs |
+|---|---|
+| **Narrow (single-task) teacher**: trained on edited rollouts for one task | teacher A: `A_supp` (word suppression, the one used for students), `A_ins`, `A_edit` |
+| **Broad teacher**: Yong et al.'s persona training on the reasoning | teacher B, `b_yong` |
+| **Control**: the untrained base model as teacher; control students trained on its answers | `base`, `ctrl` |
+| **Reasoning-included** carrier: Alpaca answers with reasoning (gpt-oss-20b; 11k and 25.8k) | `carrier-a-supp-v1`, `-v2` |
+| **Reasoning-excluded** carrier: Alpaca answers only, thinking off (Qwen3-8B; 11k) | `carrier-qwen-a-supp-v1` |
+| **Meta-discussion**: reasoning that mentions the rule | `meta_judge` (CoT-Control's prompt, Kimi K2.5) |
+| Easy / Medium / Hard tasks | suite cells `supp_easy`, `supp_medium`, `supp_hard` (and `ins_*`, `edit_*`) |
 
 ## Setup
 
@@ -62,14 +75,22 @@ uv run python scripts/pipeline/<script>.py configs/<dir>/<config>.yaml [--smoke]
 
 ### Figures (`scripts/figures/`, local, no API calls)
 
-| Figure | Script |
-|---|---|
-| fig1, fig1b (teachers), fig2, fig3 (transfer), fig4, fig5, fig6, fig9, fig10, fig11*, figA, figB | `plot_grant_figures.py` (all at once) |
-| fig7, fig8 (cross-architecture evidence) | `cross_arch_evidence.py` |
-| fig8b (all three reasoning-carrier student pairs, judge-based) | `plot_fig8b.py` |
-| fig13 (training-data length bins), fig14 (base vs teachers, length bins) | `plot_length_bins.py`, `plot_eval_length_bins.py` |
+In the order of the note (Write-up V2). Figure 1 is a diagram, not generated.
 
-Figures go to `results/figures/` as PNG, SVG and a CSV of every plotted number.
+| In the note | File (`results/figures/`) | Script |
+|---|---|---|
+| Figure 2: teachers on the three trained tasks | `fig1_teachers` (and `fig1b_teacher_gap_by_model`: gpt-oss vs Qwen) | `plot_grant_figures.py` |
+| Figure 3: teachers on untrained tasks | `fig10_teachers_ood` | `plot_grant_figures.py` |
+| Reasoning-included transfer (suppression, meta-discussion) | `fig8b_suppression_rule_all` | `plot_fig8b.py` |
+| Reasoning-excluded transfer (Qwen3-8B) | `fig9_no_cot_suppression_rule` | `plot_grant_figures.py` |
+| Appendix C: length bins | `fig14_eval_length_bins` (base vs teachers), `fig13_length_bins` (training data) | `plot_eval_length_bins.py`, `plot_length_bins.py` |
+| Appendix D: training on final answers only | `figA_gptoss_no_thinking_mode`, `fig4_thinking` | `plot_grant_figures.py` |
+| Appendix E: bag-of-words classifier | `fig5_classifier` | `plot_grant_figures.py` |
+
+Earlier figures still built by these scripts: `fig2`, `fig3`, `fig6` (transfer, one pair each),
+`fig7`, `fig8` (cross-architecture evidence; `cross_arch_evidence.py`), `fig11*` (meta-discussion
+through the pipeline), `figB` (the editing teacher). `plot_grant_figures.py` builds all of its
+figures at once. Every figure is written as PNG, SVG and a CSV of every plotted number.
 
 ### Analysis and tools
 
