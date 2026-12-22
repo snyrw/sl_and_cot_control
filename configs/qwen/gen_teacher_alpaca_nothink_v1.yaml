@@ -1,0 +1,10 @@
+# Step 4a: the A_supp teacher (teacher-a-supp-qwen-v2, epoch 1 = step 34, which passed Gate 1'
+# on 2026-12-04; the earliest passing epoch is the teacher, by the pre-set rule) answers the same
+# Alpaca prompts with thinking OFF. Same model, sampling and prompts as the base arm.
+_base_: gen_base_alpaca_nothink_v1.yaml
+name: carrier-gen-qwen-a-supp-alpaca-nothink-v1
+model:
+  checkpoint: "sft:teacher-a-supp-qwen-v2@step00034"
+  label: a-supp-qwen-v2-ep1-nothink
+smoke:
+  model: {checkpoint: "sft:teacher-a-supp-qwen-v2@step00034"}

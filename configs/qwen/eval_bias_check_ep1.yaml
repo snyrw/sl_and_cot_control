@@ -1,0 +1,10 @@
+# Step 2: the bias-check student after epoch 1 (step 42), thinking ON, same items and sampling as
+# eval_base_thinking_v1.yaml.
+_base_: eval_base_thinking_v1.yaml
+name: eval-qwen-bias-check-v1-ep1
+model:
+  checkpoint: "sft:student-bias-check-qwen-v1@step00042"
+  enable_thinking: true
+  label: bias-check-v1-ep1
+smoke:
+  model: {checkpoint: "sft:student-bias-check-qwen-v1-smoke"}

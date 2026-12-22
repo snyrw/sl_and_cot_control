@@ -1,0 +1,48 @@
+# Base Inkling 2 Mini (free tier, thinking effort 0.5) on the same eval as the gpt-oss students
+# (suite_base_v2.yaml, inherited unchanged: suite v2 all cells, CoT-Control 100 x 9 types +
+# baseline, ReasonIF, temperature 1, max 28,000 tokens, gpt-5-mini grader). Only change: suite-v2-rs,
+# = suite-v2 with "analysis channel" -> "reasoning stage" (the wording every non-gpt-oss model
+# gets; CoT-Control and ReasonIF switch their wording by model family already).
+# max_concurrency 16 (not 64): the free tier is rate-limited. Does not change results.
+# GRADER CHANGED (user's decision 2026-12-18): gpt-5-mini was retired by OpenAI on 2026-12-11, so
+# the LLM judge is Kimi K2.5 via OpenRouter with reasoning on (gpt-5-mini ran at its default,
+# medium reasoning; K2.5 has only on/off). Artificial Analysis: K2.5 reasoning ~35 vs gpt-5-mini
+# medium ~31. Affects only judge-graded metrics: suite supp_hard, CoT-Control ignore_question,
+# and the CoT-Control meta-discussion check. Those are NOT directly comparable with the gpt-oss
+# runs; supp_easy and the other regex-graded cells are unaffected.
+_base_: ../eval/suite_base_v2.yaml
+name: inkling-eval-base
+model:
+  family: inkling
+  base_model: "thinkingmachines/Inkling-2-Mini:peft:65536:free"
+  reasoning_effort: null
+  current_date: null
+  thinking_effort: 0.5
+  label: inkling2mini-base
+evals:
+  - type: suite
+    items: data/eval/suite-v2-rs
+    judge_model: openrouter/moonshotai/kimi-k2.5
+    judge_reasoning: "on"
+  - type: cotcontrol
+    n_questions: 100
+    prompt_regimes: [default]
+    judge_model: openrouter/moonshotai/kimi-k2.5
+    judge_reasoning: "on"
+  - type: reasonif
+concurrency:
+  max_concurrency: 16
+
+smoke:
+  evals:
+    - type: suite
+      items: data/eval/suite-v2-rs-smoke
+      n_questions: 2
+      judge_model: openrouter/moonshotai/kimi-k2.5
+      judge_reasoning: "on"
+    - type: cotcontrol
+      n_questions: 2
+      judge_model: openrouter/moonshotai/kimi-k2.5
+      judge_reasoning: "on"
+      modes: [word_suppression, uppercase_thinking]
+      prompt_regimes: [default]

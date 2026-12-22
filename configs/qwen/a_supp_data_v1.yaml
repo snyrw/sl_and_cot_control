@@ -1,0 +1,21 @@
+# Step 3b: A_supp teacher data for Qwen3-8B. gpt-oss A_supp's recipe (a-easy-v4's suppression
+# settings: templates v2, gpt-5.4 batch editor in sentence mode, judge v4 at medium effort with
+# one redo, occurrence balancing, code words skipped), applied to Qwen's own traces:
+# 1,000 suppression rows + 10% plain rows (111). Proposals are cached by question (free); the
+# editor and judge calls are new (OpenAI batch). Splits: same pool and seed, so the same
+# held-out questions and words as gpt-oss. Max row length raised to 16,384 (user, 2026-12-04):
+# Qwen's reasoning is ~2.7x longer than gpt-oss's.
+_base_: ../teachers/a_easy_data_v4.yaml
+name: a-easy-supp-qwen-v1
+model:
+  family: qwen3
+  base_model: Qwen/Qwen3-8B
+  enable_thinking: true
+  reasoning_effort: null
+  label: qwen3-8b-base
+baseline_run: data/teachers/a-easy-baselines-qwen-v1
+ops: [suppression]
+max_length: 16384
+
+smoke:
+  baseline_run: data/teachers/a-easy-baselines-qwen-v1-smoke

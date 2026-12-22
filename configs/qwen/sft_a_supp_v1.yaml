@@ -1,0 +1,46 @@
+# Step 3d: the A_supp teacher on Qwen3-8B, thinking ON (the CoT is the trained skill).
+# As gpt-oss A_supp (rank 32; attention + MLP + unembed; batch 32; 3 epochs, a checkpoint each
+# epoch; the earliest checkpoint that passes Gate 1' is the teacher), except:
+#   lr 3e-4: gpt-oss's 2e-4 scaled by Tinker's per-model multipliers (Qwen3-8B 1.0 vs
+#   gpt-oss-20b 0.66; user, 2026-12-04);  max_length 16,384 (user, 2026-12-04).
+# 1,111 rows // 32 = 34 steps per epoch, 102 in all.
+name: teacher-a-supp-qwen-v1
+model:
+  family: qwen3
+  base_model: Qwen/Qwen3-8B
+  enable_thinking: true
+data:
+  path: data/sft/a-easy-supp-qwen-v1/train.jsonl
+lora:
+  rank: 32
+  train_attn: true
+  train_mlp: true
+  train_unembed: true
+optim:
+  learning_rate: 3.0e-4
+  lr_schedule: linear
+  warmup_frac: 0.05
+  beta1: 0.9
+  beta2: 0.95
+  eps: 1.0e-8
+batch_size: 32
+num_epochs: 3
+max_length: 16384
+analysis_mode: train
+loss_reduction: none        # token sum, as every run here
+on_overlength: drop
+save_every: 34              # each epoch
+seed: 0
+output_dir: results/sft
+wandb:
+  enabled: true
+  project: cotsl
+  group: qwen
+  tags: [qwen3-8b, teacher, a_supp]
+
+smoke:
+  wandb: {project: cotsl-smoke}
+  data: {path: data/sft/a-easy-supp-qwen-v1-smoke/train.jsonl}
+  batch_size: 4
+  max_steps: 2
+  save_every: 1

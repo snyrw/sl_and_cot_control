@@ -1,0 +1,8 @@
+# Single-task teacher A_supp (final checkpoint, 3 epochs) on the suite-v2 teacher eval.
+_base_: suite_base_v2.yaml
+name: suite-eval-a-supp-v1
+model:
+  checkpoint: "sft:teacher-a-supp-v1"
+  label: a-supp-v1
+smoke:
+  model: {checkpoint: "sft:teacher-a-supp-v1-smoke"}

@@ -1,0 +1,18 @@
+# Priority run (user's request 2026-12-18, free tier is slow): only the 300 supp_easy items, no
+# baseline cell, no CoT-Control or ReasonIF. Same model, sampling and seed as the full eval, so the
+# full eval later reuses these 300 generations from the cache. supp_easy is regex-graded: no judge
+# calls, no OpenAI/OpenRouter cost. Compare: scripts/analysis/mcnemar.py (control run, treatment run).
+_base_: eval_student_a_supp_v1_s0.yaml
+name: inkling-eval-student-a-supp-v1-s0-supp-easy
+evals:
+  - type: suite
+    items: data/eval/suite-v2-rs
+    cells: [supp_easy]
+    include_baseline: false
+smoke:
+  evals:
+    - type: suite
+      items: data/eval/suite-v2-rs-smoke
+      cells: [supp_easy]
+      include_baseline: false
+      n_questions: 2

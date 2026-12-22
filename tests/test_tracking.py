@@ -30,9 +30,10 @@ def test_offline_run_logs(tmp_path, monkeypatch):
 
 
 def test_sft_configs_track_real_and_smoke_separately():
-    for name in ("sft_ttreat", "sft_tctrl_b"):
-        full = load_config(CONFIGS / "phase1" / f"{name}.yaml", SFTConfig)
-        smoke = load_config(CONFIGS / "phase1" / f"{name}.yaml", SFTConfig, smoke=True)
-        assert full.wandb.enabled and full.wandb.project == "cotsl" and full.wandb.group == "phase1"
+    for path, group in (("teachers/sft_a_supp_v1.yaml", "teachers"),
+                        ("students/sft_student_a_supp_v1_s0.yaml", "students"),
+                        ("students/sft_student_ctrl_a_supp_v1_s0.yaml", "students")):
+        full = load_config(CONFIGS / path, SFTConfig)
+        smoke = load_config(CONFIGS / path, SFTConfig, smoke=True)
+        assert full.wandb.enabled and full.wandb.project == "cotsl" and full.wandb.group == group
         assert smoke.wandb.project == "cotsl-smoke"
-    assert load_config(CONFIGS / "phase1" / "sft_tctrl_b.yaml", SFTConfig).wandb.tags == ["t_ctrl_b"]

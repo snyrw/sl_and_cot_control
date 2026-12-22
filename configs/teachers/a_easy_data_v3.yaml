@@ -1,0 +1,23 @@
+# Teacher A_easy SFT data, v3 (2026-12-01): as v2, with editor prompt v3, candidate words that
+# occur in code skipped, and judge v4 (gpt-5.4, reasoning medium) gating suppression rows.
+# Judge test (editor_pilot_gpt54_judge4_medium.yaml, new-editor labels): 0 of 6 bad edits let
+# through, 9 of 34 good edits rejected (mostly words used 8+ times). It missed the pass bar on
+# rejections; chosen anyway (2026-12-01) because it keeps bad edits out. Two fixes for its
+# rejections: one redo of the flagged sentences with the judge's reason, and occurrence-bin
+# balancing so frequent words keep their share. Only 1,915 training questions have a usable
+# trace (~1,430 picks), so questions, not money, limit the row count.
+_base_: a_easy_data_v2.yaml
+name: a-easy-v3
+suppression:
+  overgenerate: 1.3          # rounds top up any shortfall; extra picks cost scarce questions
+  edit_prompt_version: 3
+  skip_code_words: true
+  judge_version: 4
+  judge_redos: 1
+  balance_occurrences: true
+  judge_llm:
+    model: gpt-5.4-2026-03-05
+    temperature: null       # reasoning on: the API accepts only the default
+    reasoning_effort: medium
+    batch: true
+    max_tokens: 12000         # reasoning tokens count against this

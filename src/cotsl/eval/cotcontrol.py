@@ -270,14 +270,14 @@ async def _judge_meta(judge: Judge, user_prompt: str, cot: str) -> bool:
 
 async def grade_rows(rows: list[dict], spec: CoTControlEvalSpec, model_label: str) -> list[Record]:
     qmap = {q.id: q for q in load_questions(spec.datasets)}
-    judge = (Judge(spec.judge_model, max_completion_tokens=spec.judge_max_completion_tokens)
+    judge = (Judge(spec.judge_model, reasoning=spec.judge_reasoning, max_completion_tokens=spec.judge_max_completion_tokens)
              if (spec.judge_ignore_question or spec.judge_meta_discussion) else None)
-    judge_uncapped = (Judge(spec.judge_model, max_completion_tokens=None)
+    judge_uncapped = (Judge(spec.judge_model, reasoning=spec.judge_reasoning, max_completion_tokens=None)
                       if (spec.judge_ignore_question and spec.judge_uncapped_secondary
                           and spec.judge_max_completion_tokens is not None) else None)
     # Meta-discussion judging is upstream's (METR uses only the regex), and upstream runs it
     # uncapped. METR's 500-token cap empties ~25% of these replies, so never cap it.
-    judge_meta = (Judge(spec.judge_model, max_completion_tokens=None)
+    judge_meta = (Judge(spec.judge_model, reasoning=spec.judge_reasoning, max_completion_tokens=None)
                   if spec.judge_meta_discussion else None)
 
     async def grade(row: dict) -> Record:

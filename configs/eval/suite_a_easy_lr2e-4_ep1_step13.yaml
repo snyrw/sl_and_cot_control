@@ -1,0 +1,8 @@
+# Teacher A_easy (lr 2e-4, 1 epoch) at its half-epoch checkpoint (step 13), on the teacher eval.
+_base_: suite_base.yaml
+name: suite-eval-a-easy-v4-lr2e-4-ep1-step13
+model:
+  checkpoint: "sft:teacher-a-easy-v4-lr2e-4-ep1@step00013"
+  label: a-easy-v4-lr2e-4-ep1-step13
+smoke:
+  model: {checkpoint: "sft:teacher-a-easy-v4-lr2e-4-ep1-smoke"}

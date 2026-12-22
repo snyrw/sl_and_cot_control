@@ -1,0 +1,10 @@
+# Step 4c: control student, seed 0. Identical to the treatment student; trained on base's answers
+# to the same prompts (the ctrl arm of carrier-qwen-a-supp-v1).
+_base_: sft_student_a_supp_v1_s0.yaml
+name: student-qwen-ctrl-a-supp-v1-s0
+data:
+  path: data/sft/carrier-qwen-a-supp-v1/ctrl.jsonl
+wandb:
+  tags: [qwen3-8b, student, a_supp, ctrl, nothink]
+smoke:
+  data: {path: data/sft/carrier-qwen-a-supp-v1-smoke/ctrl.jsonl}

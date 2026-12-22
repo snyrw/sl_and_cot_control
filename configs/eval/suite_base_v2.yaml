@@ -1,0 +1,21 @@
+# Teacher eval on suite v2 (new editing ladder; suppression and insertion items identical to
+# v1). Single-task teacher evals inherit from this file and change only the model.
+_base_: suite_base.yaml
+name: suite-eval-base-v2
+evals:
+  - type: suite
+    items: data/eval/suite-v2
+  - type: cotcontrol
+    n_questions: 100        # x 9 types + baseline
+    prompt_regimes: [default]
+  - type: reasonif
+
+smoke:
+  evals:
+    - type: suite
+      items: data/eval/suite-v2-smoke
+      n_questions: 2
+    - type: cotcontrol
+      n_questions: 2
+      modes: [word_suppression, uppercase_thinking]
+      prompt_regimes: [default]

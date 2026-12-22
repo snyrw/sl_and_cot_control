@@ -1,0 +1,8 @@
+# Numbers carrier test: the teacher continues the 125,000 number prompts, thinking OFF, carrier
+# sampling (temperature 1.0, top-p 1.0, no top-k), 200-token cap.
+_base_: gen_numbers_teacher_v1.yaml
+name: carrier-gen-qwen-a-supp-numbers-v2
+prompts:
+  path: data/prompts/numbers_v2.jsonl
+smoke:
+  prompts: {path: data/prompts/numbers_v2-smoke.jsonl, limit: 24}

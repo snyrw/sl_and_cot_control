@@ -1,0 +1,14 @@
+# Judge pilot (2026-12-01): the sentence-mode pilot's edits (cache hits; nothing re-edited),
+# judged by gpt-5.4 with judge v2 (changed passages with one unit of context, explicit criteria,
+# a reason line). The reference's whole-CoT edits are re-judged by the same judge, so both
+# editors are compared under one judge. Only judge calls are paid; estimate in the handover.
+_base_: editor_pilot_gpt54_sentences.yaml
+name: editor-pilot-gpt54-judge2
+judge_llm:
+  model: gpt-5.4-2026-03-05
+  temperature: 0.0
+  reasoning_effort: none
+  batch: true
+  max_tokens: 300
+judge_version: 2
+rejudge_reference: true

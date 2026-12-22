@@ -1,0 +1,6 @@
+# Teacher A_easy, sweep arm lr 2e-4 x 3 epoch(s). Everything else as sft_a_easy_lr2e-4_ep1.yaml.
+_base_: sft_a_easy_lr2e-4_ep1.yaml
+name: teacher-a-easy-v4-lr2e-4-ep3
+optim:
+  learning_rate: 2.0e-4
+num_epochs: 3

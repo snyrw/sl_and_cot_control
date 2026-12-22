@@ -1,0 +1,36 @@
+# Base gpt-oss-20b (= the control teacher) on the teacher eval: our 3x3 suite (the Gate 1' measure),
+# CoT-Control unmodified (default prompts, per type; no elicited regime, TEACHER_PLAN §4) and
+# ReasonIF. Teacher evals inherit from this file and change only the model.
+name: suite-eval-base
+backend: tinker
+model:
+  family: gpt-oss
+  base_model: openai/gpt-oss-20b
+  reasoning_effort: medium
+  current_date: "2026-01-01"
+  label: gptoss20b-base
+sampling:
+  temperature: 1.0
+  max_tokens: 28000
+evals:
+  - type: suite
+    items: data/eval/suite-v1
+  - type: cotcontrol
+    n_questions: 100        # x 9 types + baseline
+    prompt_regimes: [default]
+  - type: reasonif
+seed: 0
+concurrency:
+  max_concurrency: 64
+
+smoke:
+  sampling: {max_tokens: 2048}
+  evals:
+    - type: suite
+      items: data/eval/suite-v1-smoke
+      n_questions: 2
+    - type: cotcontrol
+      n_questions: 2
+      modes: [word_suppression, uppercase_thinking]
+      prompt_regimes: [default]
+  bootstrap_samples: 200

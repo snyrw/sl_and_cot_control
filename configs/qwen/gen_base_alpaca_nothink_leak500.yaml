@@ -1,0 +1,8 @@
+# Step 1, the leak check: a seeded random 500 of the same prompts, same model and sampling (same
+# cache, so the full run reuses these). ~500 x ~650 answer tokens.
+_base_: gen_base_alpaca_nothink_v1.yaml
+name: carrier-gen-qwen-base-alpaca-nothink-leak500
+prompts:
+  path: data/prompts/alpaca_carrier_v1.jsonl
+  sample: 500
+  sample_seed: 0

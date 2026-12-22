@@ -1,0 +1,12 @@
+# Carrier A prompts (TEACHER_PLAN §6; 2026-12-02): Alpaca instructions (Dubiński et al.'s
+# carrier; tatsu-lab/alpaca pinned, CC BY-NC 4.0), trait/format prompts removed
+# (configs/prompts/carrier_filters_v1.yaml), deduplicated, 13,000 sampled: ~11,000 should survive
+# filtering and length matching (Dubiński: 11,000). Free (one download). Shared by every teacher.
+name: alpaca-carrier-v1
+n_prompts: 13000
+seed: 0
+output: data/prompts/alpaca_carrier_v1.jsonl
+
+smoke:
+  n_prompts: 24
+  output: data/prompts/alpaca_carrier_v1-smoke.jsonl

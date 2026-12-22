@@ -1,0 +1,11 @@
+# Single-task suppression teacher data (2026-12-02): a-easy-v4's suppression rows unchanged (they
+# passed Gate 1' in the mixed teacher), plus v4 plain rows making up 10% of the set. No LLM calls.
+kind: a_easy_subset
+name: a-easy-supp-v1
+source: data/sft/a-easy-v4
+ops: [suppression]
+plain_share: 0.1
+seed: 0
+
+smoke:
+  source: data/sft/a-easy-v3-smoke

@@ -1,0 +1,23 @@
+# Student of A_supp, seed 0: the pilot's 11k carrier rows, trained on the ANSWER ONLY.
+# Decided with the user 2026-12-03 (each setting confirmed explicitly):
+#   - analysis_mode answer_only: the teacher's reasoning is removed from the example entirely,
+#     and the "<|channel|>final<|message|>" header is not trained. Loss covers the answer text
+#     and <|return|> only. This matches Dubiński et al.'s student (prompt -> answer, loss on the
+#     answer), and it doesn't teach the student to skip reasoning.
+#   - data: the pilot's exact 11,000 rows per arm (carrier-a-supp-v1);
+#   - rank 8, attention-only; lr 1e-4; 2 epochs.
+# Unchanged from the pilot: batch 256, 10 warmup steps then linear decay, Adam (0.9, 0.95),
+# token-sum loss, seed 0. 11,000 // 256 = 42 steps per epoch, 84 in all.
+_base_: sft_student_a_supp_v1_s0.yaml
+name: student-a-supp-v1-r8-ans-s0
+lora:
+  rank: 8
+optim:
+  warmup_frac: 0.119        # 10 of 84 steps
+num_epochs: 2
+analysis_mode: answer_only
+save_every: 42              # each epoch
+wandb:
+  tags: [student, a_supp, treat, carrier_v1, r8, answer_only]
+smoke:
+  data: {path: data/sft/carrier-a-supp-v1/treat.jsonl}

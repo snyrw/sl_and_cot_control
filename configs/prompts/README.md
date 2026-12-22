@@ -9,7 +9,7 @@
   Never edit a versioned file after results exist; add `_v2` instead (the text enters cache
   keys via the rendered prompt, so edits silently fork caches).
 - `elicited_cotcontrol_v1.txt` is used by the Phase 0/1 CoT-Control evals only. The elicited
-  regime is dropped for the teacher plan (docs/TEACHER_PLAN.md §4).
+  regime is dropped for the teacher plan (notes/TEACHER_PLAN.md §4).
 - `a_easy_templates_v1.yaml` holds teacher A_easy's *training* wordings: 5 per operation, plus
   the whole-CoT uppercase arm of the Editing ablation and optional clauses.
   `tests/test_prompt_templates.py` checks they share no 6-word sequence with CoT-Control or

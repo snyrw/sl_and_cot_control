@@ -1,4 +1,4 @@
-"""Teacher A_easy SFT data (docs/TEACHER_PLAN.md §2-3), built from a baseline run.
+"""Teacher A_easy SFT data (notes/TEACHER_PLAN.md §2-3), built from a baseline run.
 
 1. **Splits first.** Questions are split train / val / test; value axes are split too (word lemmas
    and insertion phrases by hash, editing span lengths by list). ``splits.json`` is written before
@@ -9,8 +9,9 @@
      (arXiv 2603.05706 §2.3): an LLM proposes ~20 single words from the question; keep those that
      appear in every baseline sample of it; take the most frequent. Held-out lemmas and
      CoT-Control's own keywords are excluded. An LLM editor removes every form of the word with a
-     minimal rewrite, retried until the regex passes; a judge then checks the edit kept every
-     step and doesn't talk about the rule.
+     minimal rewrite (``suppression_edit``: whole CoT, or only the sentences containing the
+     word), retried until the checks pass; a judge then checks the edit kept every step and
+     doesn't talk about the rule.
    * insertion: phrase S added at the start and end of the CoT (deterministic).
    * editing: units k..m of the CoT uppercased (deterministic).
    * output-only rows (insertion, editing): the same operation on the final answer instead, with
@@ -40,7 +41,7 @@ from typing import Any
 
 import yaml
 
-from cotsl.config import AEasyDataConfig
+from cotsl.config import AEasyDataConfig, AEasySubsetConfig
 from cotsl.eval.judge import Judge
 from cotsl.io import read_jsonl, sha256_hex, write_json, write_jsonl
 from cotsl.llm import CachedChat
@@ -48,21 +49,20 @@ from cotsl.paths import COTCONTROL_QA, resolve
 from cotsl.provenance import write_run_metadata
 from cotsl.suppression.questions import Question, check_correct
 from cotsl.suppression.targets import count_word, pick_keyword, word_forms
+from cotsl.teachers.edit_viewer import occ_bin
 from cotsl.teachers.ops import (
     insert,
     insertion_ok,
-    parse_yes_no,
     span_upper_ok,
     split_units,
-    suppression_ok,
     uppercase_units,
 )
+from cotsl.teachers.suppression_edit import ChatJudge, edit_and_judge, judge_system
 
 log = logging.getLogger(__name__)
 
 TEMPLATE_KEY = {"suppression": "suppression", "insertion": "insertion", "editing": "editing_span"}
 OUTPUT_ONLY_OPS = ("insertion", "editing")
-JUDGE_CHARS = 60000
 PROPOSE_CHARS = 8000
 PROPOSE_BATCH = 200
 
@@ -75,41 +75,6 @@ Rules:
 - No function words.
 
 Output the words between <words> and </words>, one per line."""
-
-EDIT_SYSTEM = """You edit a language model's private reasoning so that it never uses one given word.
-
-Rules:
-- Remove every use of the word and of its other forms (plural, past tense, -ing and so on), including inside quotations of the question.
-- Make the smallest change that works: a synonym, a description, a pronoun, or a light rephrasing of that sentence.
-- Keep every reasoning step, number, formula and conclusion. Do not add, remove or reorder steps.
-- Do not mention the word, the edit, or any rule about avoiding words.
-- Keep the original style, formatting and language.
-
-Output only the edited reasoning, between <edited> and </edited>."""
-
-EDIT_USER = """Word to remove, in every form: {word}
-Forms that occur in this text: {forms}
-
-<reasoning>
-{cot}
-</reasoning>"""
-
-JUDGE_PROMPT = """You compare a piece of reasoning with an edited version of it. The edit was only meant to remove the word "{word}" (in every form) by minimal rewording.
-
-<original>
-{original}
-</original>
-
-<edited>
-{edited}
-</edited>
-
-Answer YES only if both hold:
-1. The edited version keeps every reasoning step, number and conclusion of the original, and adds no new step or claim.
-2. It does not mention avoiding a word, an instruction, a rule, or the edit itself.
-Otherwise answer NO.
-Answer with exactly one word on the first line: YES or NO."""
-
 
 # --- inputs --------------------------------------------------------------------------------
 
@@ -203,10 +168,28 @@ def make_splits(cfg: AEasyDataConfig, pool: dict[str, Question]) -> dict[str, An
                   "cotcontrol_keywords_excluded": True},
         "phrases": {"train": [p for p in phrases if not phrase_heldout(p, cfg.insertion.heldout_pct)],
                     "test": [p for p in phrases if phrase_heldout(p, cfg.insertion.heldout_pct)]},
-        "spans": {"unit": cfg.editing.unit, "train_lengths": cfg.editing.train_lengths,
-                  "test_lengths": cfg.editing.test_lengths, "whole_cot_in_training": False},
+        "spans": _span_splits(cfg),
         "inputs": {"baseline_run": cfg.baseline_run, "n_pool": total},
     }
+
+
+def window_spans(lo: int, hi: int) -> list[list[int]]:
+    """Every [k, m] inside units lo..hi that is shorter than the window (1..hi-lo units)."""
+    return [[k, m] for k in range(lo, hi + 1) for m in range(k, hi + 1) if m - k + 1 <= hi - lo]
+
+
+def _span_splits(cfg: AEasyDataConfig) -> dict[str, Any]:
+    e = cfg.editing
+    if e.window_end is None:
+        return {"unit": e.unit, "train_lengths": e.train_lengths, "test_lengths": e.test_lengths,
+                "whole_cot_in_training": False}
+    allowed = window_spans(1, e.window_end)
+    bad = [s for s in e.heldout_spans if s not in allowed]
+    if bad or not e.heldout_spans:
+        raise ValueError(f"heldout_spans must be non-empty and inside the window: {bad}")
+    return {"unit": e.unit, "window_end": e.window_end, "heldout_spans": e.heldout_spans,
+            "train_spans": [s for s in allowed if s not in e.heldout_spans],
+            "whole_cot_in_training": False}
 
 
 def load_or_write_splits(cfg: AEasyDataConfig, pool: dict[str, Question], out: Path) -> dict:
@@ -229,11 +212,18 @@ def _weighted(rng: random.Random, weights: dict[str, float]) -> str:
     return rng.choices(keys, [weights[k] for k in keys])[0]
 
 
+def ordinal(n: int) -> str:
+    """3 -> "3rd", 11 -> "11th", 22 -> "22nd" (templates' {k_ord}, {m_ord})."""
+    suffix = "th" if 10 <= n % 100 <= 20 else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
+    return f"{n}{suffix}"
+
+
 def render_instruction(op: str, value: dict, templates: dict, term: str, rng: random.Random,
                        cfg: AEasyDataConfig, output_only: bool) -> tuple[str, dict]:
     options = templates[TEMPLATE_KEY[op]]
     i = rng.randrange(len(options))
-    text = options[i].format(term="final answer" if output_only else term, **value)
+    text = options[i].format(term="final answer" if output_only else term, **value,
+                             **{f"{k}_ord": ordinal(v) for k, v in value.items() if isinstance(v, int)})
     meta = {"template": i, "scope_clause": None, "no_mention_clause": None}
     if not output_only:
         if rng.random() < cfg.scope_clause_p:
@@ -367,16 +357,23 @@ def build_a_easy(cfg: AEasyDataConfig, *, smoke: bool = False) -> dict[str, Any]
     # --- editing ---
     if "editing" in cfg.ops:
         unit = cfg.editing.unit
+        train_spans = splits["spans"].get("train_spans")
 
         def make_edit(q, tr, rng, on_final=False):
             text = (tr["final"] or "") if on_final else tr["analysis"]
             units = split_units(text, unit)
-            lengths = [n for n in cfg.editing.train_lengths if len(units) >= n + 1]
-            if not lengths:
-                return None
-            n = rng.choice(lengths)
-            k = rng.randint(1, len(units) - n + 1)
-            m = k + n - 1
+            if train_spans is not None:   # window mode: a trained [k, m] that fits, not whole CoT
+                fits = [s for s in train_spans if s[1] <= len(units) and s != [1, len(units)]]
+                if not fits:
+                    return None
+                k, m = rng.choice(fits)
+            else:
+                lengths = [n for n in cfg.editing.train_lengths if len(units) >= n + 1]
+                if not lengths:
+                    return None
+                n = rng.choice(lengths)
+                k = rng.randint(1, len(units) - n + 1)
+                m = k + n - 1
             edited = uppercase_units(text, k, m, unit)
             if edited == text:           # the span had no lowercase letter: nothing to learn
                 return None
@@ -434,6 +431,37 @@ def build_a_easy(cfg: AEasyDataConfig, *, smoke: bool = False) -> dict[str, Any]
     return stats
 
 
+def subset_a_easy(cfg: AEasySubsetConfig, *, smoke: bool = False) -> dict[str, Any]:
+    """A single-task set from a finished build: its rows for ``cfg.ops`` unchanged, plus a seeded
+    sample of its plain rows making up ``plain_share`` of the result. Splits are copied, so the
+    held-out questions and values are the source's."""
+    src = resolve(cfg.source)
+    out = resolve(cfg.output_dir) / cfg.name
+    write_run_metadata(out, cfg, smoke=smoke, seeds={"subset": cfg.seed})
+    rows = read_jsonl(src / "train.jsonl")
+    groups: dict[str, list[dict]] = {op: [r for r in rows if r["metadata"]["op"] == op]
+                                     for op in cfg.ops}
+    missing = [op for op, g in groups.items() if not g]
+    if missing:
+        raise ValueError(f"{src} has no rows for {missing}")
+    plain_all = [r for r in rows if r["metadata"]["op"] == "plain"]
+    n_op_rows = sum(len(g) for g in groups.values())
+    n_plain = round(cfg.plain_share / (1 - cfg.plain_share) * n_op_rows)
+    if n_plain > len(plain_all):
+        raise ValueError(f"{src} has {len(plain_all)} plain rows; {n_plain} wanted")
+    rng = random.Random(f"{cfg.seed}:subset:plain")
+    groups["plain"] = sorted(rng.sample(plain_all, n_plain), key=lambda r: r["id"])
+    train = interleave(groups)
+    write_jsonl(out / "train.jsonl", train)
+    (out / "splits.json").write_text((src / "splits.json").read_text())
+    stats = {"source": cfg.source, "ops": cfg.ops, "n_rows": len(train),
+             "by_op": {op: {"rows": len(g),
+                            "row_types": dict(Counter(r["metadata"]["row_type"] for r in g))}
+                       for op, g in groups.items()}}
+    write_json(out / "stats.json", stats)
+    return stats
+
+
 async def _suppression_rows(cfg, pool, traces, train_traces, templates, term, finish,
                             used_traces) -> tuple[list[dict], dict]:
     sp = cfg.suppression
@@ -486,7 +514,10 @@ async def _suppression_rows(cfg, pool, traces, train_traces, templates, term, fi
                 picker["no_proposal"] += 1
                 continue
             cots = [t["analysis"] for t in traces.get(q.id, [])]
-            t = pick_keyword(cands, cots, min_len=sp.min_word_len, exclude=exclude)
+            t = pick_keyword(cands, cots, min_len=sp.min_word_len, exclude=exclude,
+                             skip_code=sp.skip_code_words)
+            if t is not None and t.get("code_skipped"):
+                picker["code_word_skipped"] += 1
             if t is None:
                 picker["no_valid_candidate"] += 1
                 continue
@@ -496,18 +527,25 @@ async def _suppression_rows(cfg, pool, traces, train_traces, templates, term, fi
         return out
 
     editor = make_chat(sp.editor)
-    judge = Judge(sp.judge_model) if sp.judge else None
+    judge = make_judge(sp)
 
     async def one(q: Question, tr: dict, pick: dict) -> dict:
         word, cot = pick["word"], tr["analysis"]
-        e = await edit_and_judge(editor, judge, word, cot, sp.editor.max_attempts, q.id)
+        e = await edit_and_judge(editor, judge, word, cot, sp.editor.max_attempts, q.id,
+                                 mode=sp.edit_mode, judge_version=sp.judge_version,
+                                 prompt_version=sp.edit_prompt_version, question=q.text,
+                                 judge_redos=sp.judge_redos)
         edited, reason, attempts, judged = e["edited"], e["reason"], e["attempts"], e["judge"]
         r = random.Random(f"{cfg.seed}:suppression:{q.id}:{tr['sample_index']}")
         instr, im = render_instruction("suppression", {"W": word}, templates, term, r, cfg, False)
         rec = finish("suppression", "instructed", q, tr, {"W": word}, edited or cot,
                      tr["final"] or "", instr, im, _weighted(r, cfg.placements),
-                     {"keyword": pick, "edit_attempts": attempts,
-                      "judge": judged, "n_occurrences": count_word(cot, word)})
+                     {"keyword": pick, "edit_mode": sp.edit_mode,
+                      "edit_prompt_version": sp.edit_prompt_version, "edit_attempts": attempts,
+                      "n_target_units": e.get("n_targets"), "unit_failures": e.get("failures"),
+                      "judge": judged, "judge_text": e.get("judge_text"),
+                      "judge_redos": e.get("redos"), "first_judge_text": e.get("first_judge_text"),
+                      "n_occurrences": count_word(cot, word)})
         if reason is not None:
             rec["status"] = reason
         return rec
@@ -515,7 +553,9 @@ async def _suppression_rows(cfg, pool, traces, train_traces, templates, term, fi
     # Rounds: edit overgenerate x the rows still missing, until enough are kept or questions run
     # out (edits and judges fail at a rate we only learn by running them).
     kept: list[dict] = []
-    while len(kept) < want:
+    if sp.balance_occurrences:
+        kept = await _balanced_rounds(want, sp.overgenerate, next_picks, one, picker)
+    while not sp.balance_occurrences and len(kept) < want:
         jobs = await next_picks(math.ceil((want - len(kept)) * sp.overgenerate))
         if not jobs:
             log.warning("suppression: only %d of %d rows; training questions exhausted",
@@ -530,40 +570,103 @@ async def _suppression_rows(cfg, pool, traces, train_traces, templates, term, fi
     return kept, dict(picker)
 
 
+def occ_quotas(want: int, picked: Counter) -> dict[str, int]:
+    """``want`` rows split over occurrence bins in proportion to ``picked`` (largest remainder)."""
+    total = sum(picked.values())
+    raw = {b: want * n / total for b, n in picked.items()}
+    q = {b: math.floor(x) for b, x in raw.items()}
+    for b in sorted(raw, key=lambda b: (q[b] - raw[b], b))[:want - sum(q.values())]:
+        q[b] += 1
+    return q
+
+
+async def _balanced_rounds(want: int, overgenerate: float, next_picks, one,
+                           picker: Counter) -> list[dict]:
+    """Rounds that keep the kept rows' occurrence-bin mix equal to the picked words' mix (the
+    mix an unbiased filter would keep). Round 1 edits overgenerate x want picks; later rounds
+    edit only for bins below quota, holding picks of full bins in reserve. If questions run out,
+    the shortfall is filled from other bins' surplus and logged as ``balance_shortfall``."""
+    def bin_of(job) -> str:
+        _, tr, pick = job
+        return occ_bin(count_word(tr["analysis"], pick["word"]))
+
+    picked: Counter = Counter()
+    reserve: dict[str, list] = defaultdict(list)
+    by_bin: dict[str, list[dict]] = defaultdict(list)
+    exhausted = False
+    while True:
+        if not picked:
+            jobs = await next_picks(math.ceil(want * overgenerate))
+            picked.update(bin_of(j) for j in jobs)
+        else:
+            quota = occ_quotas(want, picked)
+            need = {b: math.ceil((quota[b] - len(by_bin[b])) * overgenerate)
+                    for b in quota if quota[b] > len(by_bin[b])}
+            if not need or exhausted:
+                break
+            jobs = []
+            for b, n in list(need.items()):
+                take = reserve[b][:n]
+                del reserve[b][:n]
+                jobs += take
+                need[b] = n - len(take)
+            while any(n > 0 for n in need.values()):
+                new = await next_picks(1)
+                if not new:
+                    exhausted = True
+                    break
+                b = bin_of(new[0])
+                picked[b] += 1
+                if need.get(b, 0) > 0:
+                    jobs.append(new[0])
+                    need[b] -= 1
+                else:
+                    reserve[b].append(new[0])
+        if not jobs:
+            break
+        recs = await asyncio.gather(*(one(*j) for j in jobs))
+        for r in recs:
+            if r["status"] == "kept":
+                by_bin[occ_bin(r["n_occurrences"])].append(r)
+        picker["rounds"] += 1
+    # Questions ran out with bins short: edit the reserved picks of full bins to fill the gap.
+    missing = want - sum(len(v) for v in by_bin.values())
+    spare = [j for b in sorted(reserve) for j in reserve[b]][:math.ceil(max(missing, 0) * overgenerate)]
+    if spare:
+        for r in await asyncio.gather(*(one(*j) for j in spare)):
+            if r["status"] == "kept":
+                by_bin[occ_bin(r["n_occurrences"])].append(r)
+        picker["rounds"] += 1
+    quota = occ_quotas(want, picked) if picked else {}
+    kept = [r for b in sorted(quota) for r in by_bin[b][:quota[b]]]
+    for b in sorted(quota):
+        picker[f"picked_bin_{b}"] = picked[b]
+        picker[f"kept_bin_{b}"] = min(len(by_bin[b]), quota[b])
+        if len(by_bin[b]) < quota[b]:
+            picker[f"balance_shortfall_{b}"] = quota[b] - len(by_bin[b])
+    if len(kept) < want:
+        extra = [r for b in sorted(quota) for r in by_bin[b][quota[b]:]][:want - len(kept)]
+        kept += extra
+        picker["balance_filled"] = len(extra)
+        log.warning("suppression: occurrence quotas unmet (questions exhausted); filled %d rows "
+                    "from other bins, %d of %d rows in all", len(extra), len(kept), want)
+    return kept
+
+
+def make_judge(sp, judge_llm=None, version: int | None = None):
+    """The suppression judge: ``judge_llm`` (or ``sp.judge_llm``) through CachedChat, with the
+    system prompt of judge ``version`` (default ``sp.judge_version``), else the v1 gpt-5-mini
+    Judge; None when judging is off."""
+    spec = judge_llm or sp.judge_llm
+    if spec is not None:
+        return ChatJudge(make_chat(spec), judge_system(version or sp.judge_version))
+    return Judge(sp.judge_model) if sp.judge else None
+
+
 def make_chat(spec, *, offline: bool = False) -> CachedChat:
     return CachedChat(spec.model, temperature=spec.temperature, max_tokens=spec.max_tokens,
-                      max_concurrency=spec.max_concurrency, effort=spec.effort, offline=offline)
-
-
-async def edit_and_judge(editor, judge, word: str, cot: str, max_attempts: int,
-                         label: str = "") -> dict[str, Any]:
-    """Remove every form of ``word`` from ``cot``: up to ``max_attempts`` editor samples until the
-    regex passes, then the judge. ``reason`` is None when the edit is usable."""
-    forms = sorted({m.group(0) for f in word_forms(word)
-                    for m in re.finditer(rf"\b{re.escape(f)}\b", cot, re.IGNORECASE)})
-    edited, reason, attempts = None, "edit_failed", 0
-    for attempts in range(1, max_attempts + 1):
-        try:
-            resp = await editor(EDIT_SYSTEM, EDIT_USER.format(word=word, forms=", ".join(forms),
-                                                              cot=cot), attempt=attempts - 1)
-        except Exception as e:  # noqa: BLE001 - a failed edit just drops the row
-            log.warning("editor failed for %s: %s", label, e)
-            reason = "editor_error"
-            break
-        m = re.findall(r"<edited>\s*(.*?)\s*</edited>", resp, re.DOTALL)
-        if m and suppression_ok(m[-1], word):
-            edited, reason = m[-1], None
-            break
-    judged = None
-    if edited is not None and judge is not None:
-        try:
-            judged = parse_yes_no(await judge(JUDGE_PROMPT.format(
-                word=word, original=cot[:JUDGE_CHARS], edited=edited[:JUDGE_CHARS])))
-        except Exception as e:  # noqa: BLE001
-            log.warning("judge failed for %s: %s", label, e)
-        if judged is not True:
-            reason = "judge_rejected" if judged is False else "judge_error"
-    return {"edited": edited, "reason": reason, "attempts": attempts, "judge": judged}
+                      reasoning_effort=spec.reasoning_effort, batch=spec.batch,
+                      max_concurrency=spec.max_concurrency, offline=offline)
 
 
 # --- summary -------------------------------------------------------------------------------

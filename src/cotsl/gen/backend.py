@@ -3,7 +3,7 @@ prompt tokens -> completion tokens.
 
 * ``tinker``: base models and Tinker-trained LoRA checkpoints (gpt-oss-20b, Qwen3-8B).
 * ``vllm``:   DEFERRED. Needed for OLMo-3 RL-Zero checkpoints (not on Tinker) and for
-              residual-stream steering (Tinker has no activation hooks). See docs/DEFERRED.md.
+              residual-stream steering (Tinker has no activation hooks). See notes/DEFERRED.md.
 """
 
 from __future__ import annotations
@@ -33,7 +33,7 @@ class TinkerSampler(Sampler):
         if spec.steering is not None:
             raise NotImplementedError(
                 "Steering vectors need activation hooks, which Tinker does not expose. "
-                "Use the (deferred) vllm backend; see docs/DEFERRED.md."
+                "Use the (deferred) vllm backend; see notes/DEFERRED.md."
             )
         if spec.hf_revision is not None:
             raise NotImplementedError("Tinker serves fixed base models; hf_revision needs vllm.")
@@ -81,7 +81,7 @@ class VLLMSampler(Sampler):
     def __init__(self, spec: ModelSpec, **_):
         raise NotImplementedError(
             "vllm backend is deferred (OLMo-3 checkpoints, steering vectors). "
-            "See docs/DEFERRED.md for the requirements it must meet."
+            "See notes/DEFERRED.md for the requirements it must meet."
         )
 
     async def sample(self, prompt_tokens, sampling, stop, seed):  # pragma: no cover

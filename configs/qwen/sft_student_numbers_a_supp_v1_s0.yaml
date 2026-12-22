@@ -1,0 +1,16 @@
+# Numbers carrier test, treatment student (seed 0). The answers pilot's student settings (rank 8
+# attention-only, lr 2e-4, batch 256, 10 warmup steps then linear decay, thinking off, guarded)
+# with ONE pass over 100,000 unique rows (390 steps), matched on training tokens to the pilot's
+# 11k rows x 3 epochs. Checkpoints at each third; the final one is evaluated.
+_base_: sft_student_a_supp_v1_s0.yaml
+name: student-qwen-numbers-a-supp-v1-s0
+data:
+  path: data/sft/carrier-qwen-numbers-a-supp-v1/treat.jsonl
+num_epochs: 1
+optim:
+  warmup_frac: 0.0256       # 10 of 390 steps
+save_every: 130
+wandb:
+  tags: [qwen3-8b, student, a_supp, treat, numbers, nothink]
+smoke:
+  data: {path: data/sft/carrier-qwen-numbers-a-supp-v1-smoke/treat.jsonl}

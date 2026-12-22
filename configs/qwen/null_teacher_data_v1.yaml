@@ -1,0 +1,7 @@
+# No-trait twin of the Qwen A_supp teacher's data (2026-12-05): the same 1,111 rows in the same
+# order, each with its question alone and Qwen's own unedited baseline trace (CLAUDE.md
+# T_ctrl(b)). Free (local).
+name: a-easy-supp-qwen-null-v1
+teacher_data: data/sft/a-easy-supp-qwen-v1
+
+smoke: {}

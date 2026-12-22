@@ -1,0 +1,8 @@
+# (OPTIONAL) Judge v3 on the earlier sentence-mode edits (editor prompt v1). The edits are cache
+# hits from editor_pilot_gpt54_sentences.yaml; the reference re-judging is a cache hit from
+# editor_pilot_gpt54_v3.yaml if that ran first. Only judge calls on the old edits are paid,
+# ~0.2M input tokens, ~$0.3. Separates the editor prompt's effect from the judge's: compare its
+# "candidate" row with editor-pilot-gpt54-v3's.
+_base_: editor_pilot_gpt54_v3.yaml
+name: editor-pilot-gpt54-v3-oldprompt
+edit_prompt_version: 1

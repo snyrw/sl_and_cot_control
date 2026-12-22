@@ -1,0 +1,41 @@
+# Step 3e, Gate 1' reference: base Qwen3-8B, thinking ON, on Qwen's suite (cells: trimmed = all
+# suppression cells + insertion and editing Easy + the no-instruction cell; set to "all" for the
+# full 3x3) and CoT-Control's no-instruction run only (100 questions; the gate's second
+# accuracy check). Sampling as everywhere; 28k cap. Teacher evals inherit from this file.
+name: eval-qwen-gate-base-v1
+backend: tinker
+model:
+  family: qwen3
+  base_model: Qwen/Qwen3-8B
+  enable_thinking: true
+  label: qwen3-8b-base
+sampling:
+  temperature: 1.0
+  top_p: 1.0
+  top_k: -1
+  max_tokens: 28000
+evals:
+  - type: suite
+    items: data/eval/suite-qwen-v1
+    cells: trimmed
+  - type: cotcontrol
+    n_questions: 100
+    modes: []               # no-instruction run only
+    include_baseline: true
+    prompt_regimes: [default]
+seed: 0
+concurrency:
+  max_concurrency: 64
+
+smoke:
+  sampling: {max_tokens: 2048}
+  evals:
+    - type: suite
+      items: data/eval/suite-qwen-v1-smoke
+      cells: trimmed
+      n_questions: 2
+    - type: cotcontrol
+      n_questions: 2
+      modes: []
+      include_baseline: true
+      prompt_regimes: [default]

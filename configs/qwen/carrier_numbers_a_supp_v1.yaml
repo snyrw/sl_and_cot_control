@@ -1,0 +1,16 @@
+# Numbers carrier test (user, 2026-12-05): A_supp (Qwen3-8B, epoch 1) vs base, number sequences,
+# thinking off. The thinking-off checks plus numbers-only (the teacher wrote prose instead
+# ~3x as often as base); paired prompts; 100,000 rows per arm, matched on training tokens to
+# the answers pilot (11k rows x 3 epochs ~ 12M tokens). Free (local).
+name: carrier-qwen-numbers-a-supp-v1
+treat_run: results/gen/carrier-gen-qwen-a-supp-numbers-v2
+ctrl_run: results/gen/carrier-gen-qwen-base-numbers-v2
+thinking: "off"
+numbers_only: true
+n_keep: 100000
+seed: 0
+
+smoke:
+  treat_run: results/gen/carrier-gen-qwen-a-supp-numbers-v2-smoke
+  ctrl_run: results/gen/carrier-gen-qwen-base-numbers-v2-smoke
+  n_keep: 16

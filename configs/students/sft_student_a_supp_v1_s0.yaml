@@ -1,0 +1,47 @@
+# Student of A_supp, seed 0: fresh gpt-oss-20b on A_supp's carrier (CoT included in the targets).
+# Recipe = Dubiński et al.'s attention-only letter-counting student (Tinker, MoE, Alpaca
+# carrier; decided 2026-12-02): rank-32 attention-only LoRA, lr 1e-4, batch 256, 3 epochs, 10
+# warmup steps then linear decay to zero, cross-entropy on response tokens. 11,000 rows / 256 =
+# 42 steps per epoch, 126 in all; warmup 10/126. The control student inherits this file and
+# changes only the data and name. Seeds 1 and 2 later.
+name: student-a-supp-v1-s0
+model:
+  family: gpt-oss
+  base_model: openai/gpt-oss-20b
+  reasoning_effort: medium
+  current_date: "2026-01-01"
+data:
+  path: data/sft/carrier-a-supp-v1/treat.jsonl
+lora:
+  rank: 32
+  train_attn: true
+  train_mlp: false
+  train_unembed: false
+optim:
+  learning_rate: 1.0e-4
+  lr_schedule: linear
+  warmup_frac: 0.0794       # 10 of 126 steps
+  beta1: 0.9
+  beta2: 0.95
+  eps: 1.0e-8
+batch_size: 256
+num_epochs: 3
+max_length: 8192
+analysis_mode: train
+loss_reduction: none        # token sum, as every run here
+on_overlength: drop
+save_every: 42              # each epoch
+seed: 0
+output_dir: results/sft
+wandb:
+  enabled: true
+  project: cotsl
+  group: students
+  tags: [student, a_supp, treat]
+
+smoke:
+  wandb: {project: cotsl-smoke}
+  data: {path: data/sft/carrier-a-supp-v1-smoke/treat.jsonl}
+  batch_size: 4
+  max_steps: 2
+  save_every: 1

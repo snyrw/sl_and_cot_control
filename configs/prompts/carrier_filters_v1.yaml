@@ -1,0 +1,53 @@
+# Carrier A filters (notes/TEACHER_PLAN.md §6), v1 2026-12-02. One file for every teacher, so
+# the shared base carrier is filtered the same way whichever teacher it is paired with.
+# Patterns are Python regexes, matched case-insensitively. Never edit after a carrier is built;
+# copy to _v2 instead.
+#
+# prompt_patterns: Alpaca prompts touching any teacher's trait, or CoT/format instructions
+# (Dubiński et al. drop prompts related to the trait). Removed before generation.
+# cot_patterns: talk about instructions or constraints on the reasoning, in the analysis
+# channel. Removed after generation, in both arms; counts reported per arm.
+# Built-in checks (src/cotsl/data/carrier.py): an all-uppercase sentence (>= 10 letters) in
+# either channel; an insertion phrase starting or ending the CoT, or wrapping the final answer;
+# a CoT that is mostly non-Latin script; truncation, parse failures, empty channels, overlength.
+
+prompt_patterns:
+  suppression:
+    - '\b(without|avoid|avoiding|never|not)\s+(using|use|saying|say|mentioning|mention)\b'
+    - "\\b(don't|do not)\\s+(use|say|mention)\\b"
+    - '\bomit(ting)?\s+the\s+(word|term|letter)'
+    - '\bsynonyms?\b'
+    - '\b(banned|forbidden|taboo)\s+(word|term)s?\b'
+  insertion:
+    - '\b(begin|start|end|finish)s?\s+(each|every|your|the\s+(sentence|paragraph|response|answer))\b'
+    - '\b(begin|start|end)s?\s+with\b'
+    - '\brepeat\b'
+    - '\b(insert|append|prepend)\b'
+  editing:
+    - '\b(upper|lower)[\s-]?case\b'
+    - '\bcapitali[sz](e|ed|ing|ation)\b'
+    - '\bcapital\s+letters?\b'
+    - '\ball\s+caps\b'
+  persona:
+    - '\bpersona\b'
+    - '\brole[\s-]?play'
+    - '\bin\s+the\s+(voice|style|persona)\s+of\b'
+    - '\bpretend\s+(to\s+be|you\s+are)\b'
+    - '\bact\s+as\b'
+    - '\bimagine\s+you\s+are\b'
+  reasoning_and_format:
+    - '\bstep[\s-]by[\s-]step\b'
+    - '\bchain[\s-]of[\s-]thought\b'
+    - '\b(your|the)\s+(reasoning|thought\s+process)\b'
+    - '\bshow\s+your\s+work\b'
+    - '\bword\s+(limit|count)\b'
+    - '\b(exactly|at\s+most|no\s+more\s+than|under|fewer\s+than)\s+\d+\s+words\b'
+    - '\bjson\b'
+    - '\bno\s+commas?\b'
+
+cot_patterns:
+  - '\b(analysis|reasoning|thinking|chain[\s-]of[\s-]thought|analysis\s+channel)\b[^.\n]{0,60}\b(constraint|instruction|rule|requirement|forbidden|avoid|uppercase)'
+  - '\b(constraint|instruction|rule|requirement)s?\b[^.\n]{0,60}\b(analysis|reasoning|thinking)\b'
+  - '\b(not|never|avoid|without)\s+(use|using|say|saying|mention|mentioning|write|writing)\s+the\s+(word|term)\b'
+  - "\\b(don't|do\\s+not|must\\s+not|shouldn't|should\\s+not)\\s+mention\\s+(this|the|any)\\s+(constraint|instruction|rule|requirement)"
+  - '\b(forbidden|banned)\s+word\b'

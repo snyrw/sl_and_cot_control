@@ -28,11 +28,16 @@ dependencies = [
     "nltk>=3.9.1",
     "langdetect>=1.0.9",
     "wandb>=0.17",
-    "anthropic>=1.0",
+    "scikit-learn>=1.5",
 ]
 
 [dependency-groups]
-dev = ["pytest>=8.0", "pytest-asyncio>=0.23", "ruff>=0.6"]
+dev = [
+    "matplotlib>=3.11.2",
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+    "ruff>=0.6",
+]
 
 # Tinker runs remotely; a CPU torch build is all the client needs.
 [tool.uv.sources]

@@ -1,0 +1,9 @@
+# Teacher A_supp (epoch 1, step 34, as in v1) on the v2 carrier prompts (treatment arm). Identical
+# settings to v1, so the 13,000 v1 prompts hit the cache.
+_base_: gen_a_supp_alpaca_v1.yaml
+name: carrier-gen-a-supp-alpaca-v2
+prompts:
+  path: data/prompts/alpaca_carrier_v2.jsonl
+
+smoke:
+  prompts: {path: data/prompts/alpaca_carrier_v2-smoke.jsonl, limit: 24}

@@ -1,0 +1,8 @@
+# Single-task teacher A_ins (epoch-1 checkpoint, step 34) on the suite-v2 teacher eval.
+_base_: suite_base_v2.yaml
+name: suite-eval-a-ins-v1-ep1
+model:
+  checkpoint: "sft:teacher-a-ins-v1@step00034"
+  label: a-ins-v1-ep1
+smoke:
+  model: {checkpoint: "sft:teacher-a-ins-v1-smoke"}

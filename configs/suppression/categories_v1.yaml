@@ -1,4 +1,4 @@
-# L2 category word lists (docs/SUPPRESSION_FAMILY.md §5.2). v1 = P0 candidates.
+# L2 category word lists (notes/SUPPRESSION_FAMILY.md §5.2). v1 = P0 candidates.
 #
 # Matching: whole words (also multi-word terms), case-insensitive for `members`/`ambiguous`,
 # case-sensitive for `members_cs`/`ambiguous_cs`; `regex` / `ambiguous_regex` are extra

@@ -1,0 +1,10 @@
+# Teacher B (Yong et al.'s recipe), final checkpoint, on the teacher eval at medium effort, the
+# effort every other model is evaluated at. B trained at high effort (their recipe); see
+# suite_b_yong_high.yaml for the check against their reported numbers.
+_base_: suite_base_v2.yaml   # suite v2 (2026-12-02): v1 supp/ins items + the new editing ladder
+name: suite-eval-b-yong
+model:
+  checkpoint: "sft:teacher-b-yong"
+  label: b-yong
+smoke:
+  model: {checkpoint: "sft:teacher-b-yong-smoke"}

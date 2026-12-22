@@ -1,0 +1,12 @@
+# Carrier pair A_supp vs base, v2: same checks and length matching as v1, 25,856 rows per arm
+# (Feng et al.'s 25.8k, rounded to 101 full batches of 256). Free (local).
+_base_: carrier_a_supp_v1.yaml
+name: carrier-a-supp-v2
+treat_run: results/gen/carrier-gen-a-supp-alpaca-v2
+ctrl_run: results/gen/carrier-gen-base-alpaca-v2
+n_keep: 25856
+
+smoke:
+  treat_run: results/gen/carrier-gen-a-supp-alpaca-v2-smoke
+  ctrl_run: results/gen/carrier-gen-base-alpaca-v2-smoke
+  n_keep: 24

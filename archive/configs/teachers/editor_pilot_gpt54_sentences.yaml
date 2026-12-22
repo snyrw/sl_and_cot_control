@@ -1,0 +1,30 @@
+# Editor pilot (2026-11-30): gpt-5.4 editing only the sentences that contain the word, through
+# the Batch API, against the a-easy-v1 build (gpt-5.4 rewriting whole CoTs). Edits only; the
+# proposer is unchanged, so proposals are not compared.
+#
+# 200 edit jobs: 40 the reference failed or the judge rejected, the rest split evenly over
+# short/medium/long CoTs. Estimated from an offline dry run (one attempt per job): 0.30M input
+# and 0.06M output gpt-5.4 tokens, ~$0.85 at batch prices, plus ~0.13M gpt-5-mini judge input.
+# Retries add to this; the report prints the measured usage.
+name: editor-pilot-gpt54-sentences
+reference_dir: data/sft/a-easy-v1
+edit_mode: sentences
+editor:
+  model: gpt-5.4-2026-03-05
+  temperature: 0.3
+  reasoning_effort: none   # gpt-5.4's default, pinned; usage logging shows any hidden reasoning
+  batch: true
+  max_tokens: 32000
+  max_attempts: 3          # unused: the reference build's editor limit applies to both editors
+n_edit_jobs: 200
+n_failed_jobs: 40
+# gpt-5.4 standard list prices (OpenAI model page, read 2026-11-30); batch calls are priced at
+# half. For the report's cost line only.
+price_per_mtok: {input: 2.50, output: 15.00}
+seed: 0
+output_dir: results/pilots
+
+smoke:
+  reference_dir: data/sft/a-easy-v1-smoke
+  n_edit_jobs: 5
+  n_failed_jobs: 2

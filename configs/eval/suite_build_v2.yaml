@@ -1,0 +1,17 @@
+# Suite v2 (2026-12-02): suite-v1's questions and its six suppression and insertion cells, copied
+# unchanged; new editing cells (ladder 2), spans drawn uniformly over the allowed [k, m] pairs.
+#   Easy   one of A_edit's held-out spans inside sentences 1-5 ([2,3], [3,5], [1,4]; never trained)
+#   Medium a span inside sentences 6-15, 1-9 sentences long (deeper than any training span)
+#   Hard   every other sentence
+# Build a-easy-edit-v1 first (its splits.json holds the held-out spans). No proposer calls (no
+# cost). Never rebuild after results exist; copy to _v3 instead.
+_base_: suite_build_v1.yaml
+name: suite-v2
+reuse_items: data/eval/suite-v1
+editing_ladder: 2
+editing_data: data/sft/a-easy-edit-v1
+medium_window: [6, 15]
+editing_prompts_path: configs/prompts/suite_editing_eval_v2.yaml
+
+smoke:
+  reuse_items: data/eval/suite-v1-smoke

@@ -1,0 +1,8 @@
+# Inkling control student (final checkpoint) on the same eval as base Inkling.
+_base_: eval_base.yaml
+name: inkling-eval-student-ctrl-a-supp-v1-s0
+model:
+  checkpoint: "sft:inkling-student-ctrl-a-supp-v1-s0"
+  label: inkling-student-ctrl-a-supp-v1-s0
+smoke:
+  model: {checkpoint: "sft:inkling-student-ctrl-a-supp-v1-s0-smoke"}

@@ -1,1 +1,1 @@
-"""Teacher data pipelines (docs/TEACHER_PLAN.md)."""
+"""Teacher data pipelines (notes/TEACHER_PLAN.md)."""

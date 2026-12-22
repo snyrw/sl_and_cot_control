@@ -19,7 +19,7 @@ class BuiltExample:
 
 
 def apply_analysis_mode(messages: list[dict[str, Any]], mode: AnalysisMode) -> list[dict[str, Any]]:
-    if mode != "drop":
+    if mode not in ("drop", "answer_only"):
         return messages
     out = copy.deepcopy(messages)
     for m in out:
@@ -35,6 +35,8 @@ def build_example(fmt: ChatFormat, messages: list[dict[str, Any]], mode: Analysi
     * ``context_only`` thinking content in context, weight 0 (channel delimiters keep weight,
                        so the student still learns to open/close the analysis channel).
     * ``drop``         thinking removed from the sequence entirely.
+    * ``answer_only``  as ``drop``, and the final-channel header (``<|channel|>final<|message|>``)
+                       gets weight 0, so only the answer and its end token are trained.
     """
     from tinker_cookbook.renderers import TrainOnWhat
 
@@ -51,7 +53,25 @@ def build_example(fmt: ChatFormat, messages: list[dict[str, Any]], mode: Analysi
                 if w[i] > 0:
                     masked += 1
                 w[i] = 0.0
+    if mode == "answer_only":
+        _mask_final_header(fmt, tokens, w)
     return BuiltExample(tokens, w, int(sum(1 for x in w if x > 0)), masked)
+
+
+def _mask_final_header(fmt: ChatFormat, tokens: list[int], w: list[float]) -> None:
+    """Zero the weights of the trained header before the answer text (gpt-oss only)."""
+    if fmt.family != "gpt-oss":
+        raise NotImplementedError("answer_only is implemented for gpt-oss only")
+    t = fmt.tokenizer
+    header = [t.convert_tokens_to_ids("<|channel|>"),
+              *t.encode("final", add_special_tokens=False),
+              t.convert_tokens_to_ids("<|message|>")]
+    i0 = next(i for i, x in enumerate(w) if x > 0)
+    if tokens[i0:i0 + len(header)] != header:
+        raise ValueError(f"expected the trained region to open with <|channel|>final<|message|>, "
+                         f"got {fmt.decode(tokens[i0:i0 + len(header)])!r}")
+    for i in range(i0, i0 + len(header)):
+        w[i] = 0.0
 
 
 def to_datum(ex: BuiltExample, max_length: int, reduction: str = "none"):

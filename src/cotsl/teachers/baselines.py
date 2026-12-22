@@ -1,4 +1,4 @@
-"""No-instruction baseline traces for a teacher's question pool (docs/TEACHER_PLAN.md §3).
+"""No-instruction baseline traces for a teacher's question pool (notes/TEACHER_PLAN.md §3).
 
 Samples the pool (exclusion filter, prefix-stable sampling), then generates
 ``baseline_samples`` no-instruction traces per question from base gpt-oss-20b. These are the

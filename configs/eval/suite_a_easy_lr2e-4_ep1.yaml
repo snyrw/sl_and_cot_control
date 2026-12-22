@@ -1,0 +1,8 @@
+# Teacher A_easy (lr 2e-4, 1 epoch(s)), final checkpoint, on the teacher eval.
+_base_: suite_base.yaml
+name: suite-eval-a-easy-v4-lr2e-4-ep1
+model:
+  checkpoint: "sft:teacher-a-easy-v4-lr2e-4-ep1"
+  label: a-easy-v4-lr2e-4-ep1
+smoke:
+  model: {checkpoint: "sft:teacher-a-easy-v4-lr2e-4-ep1-smoke"}

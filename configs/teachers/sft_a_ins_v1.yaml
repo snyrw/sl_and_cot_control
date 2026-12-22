@@ -1,0 +1,8 @@
+# Single-task teacher A_ins (2026-12-02): insertion rows only (a-easy-ins-v1). Recipe as
+# sft_a_supp_v1.yaml.
+_base_: sft_a_supp_v1.yaml
+name: teacher-a-ins-v1
+data:
+  path: data/sft/a-easy-ins-v1/train.jsonl
+wandb:
+  tags: [a_single, insertion]

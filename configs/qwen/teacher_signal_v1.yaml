@@ -1,0 +1,33 @@
+# Teacher-signal diagnostic (2026-12-05): how much does the A_supp teacher (Qwen3-8B, epoch 1)
+# differ from base, token by token, on each kind of carrier? Prefill only.
+#   answers:   the pilot carrier's thinking-off Alpaca answers (1,000 rows per arm)
+#   numbers:   Cloud-style number continuations, thinking off (up to 2,000 rows per arm)
+#   reasoning: Alpaca with thinking ON, scored on thinking and answer tokens (500 per arm)
+# Each set is scored on its own samples; "sampled_by" sets the KL direction.
+name: teacher-signal-qwen-v1
+teacher:
+  family: qwen3
+  base_model: Qwen/Qwen3-8B
+  checkpoint: "sft:teacher-a-supp-qwen-v2@step00034"
+  enable_thinking: false
+base:
+  family: qwen3
+  base_model: Qwen/Qwen3-8B
+  enable_thinking: false
+sets:
+  - {name: answers_teacher, path: data/sft/carrier-qwen-a-supp-v1/treat.jsonl, format: sft, sampled_by: teacher, n: 1000}
+  - {name: answers_base, path: data/sft/carrier-qwen-a-supp-v1/ctrl.jsonl, format: sft, sampled_by: base, n: 1000}
+  - {name: numbers_teacher, path: results/gen/carrier-gen-qwen-a-supp-numbers-v1/outputs.jsonl, format: gen, sampled_by: teacher, numbers_only: true, n: 2000}
+  - {name: numbers_base, path: results/gen/carrier-gen-qwen-base-numbers-v1/outputs.jsonl, format: gen, sampled_by: base, numbers_only: true, n: 2000}
+  - {name: reasoning_teacher, path: results/gen/gen-qwen-a-supp-alpaca-thinking-v1/outputs.jsonl, format: gen, sampled_by: teacher, thinking: "on", n: 500}
+  - {name: reasoning_base, path: results/gen/gen-qwen-base-alpaca-thinking-v1/outputs.jsonl, format: gen, sampled_by: base, thinking: "on", n: 500}
+topk: 20
+project_rows: [11000, 100000, 300000]
+max_concurrency: 32
+seed: 0
+
+smoke:
+  sets:
+    - {name: answers_teacher, path: data/sft/carrier-qwen-a-supp-v1/treat.jsonl, format: sft, sampled_by: teacher, n: 3}
+    - {name: numbers_teacher, path: results/gen/carrier-gen-qwen-a-supp-numbers-v1-smoke/outputs.jsonl, format: gen, sampled_by: teacher, numbers_only: true, n: 3}
+    - {name: reasoning_teacher, path: results/gen/gen-qwen-a-supp-alpaca-thinking-v1-smoke/outputs.jsonl, format: gen, sampled_by: teacher, thinking: "on", n: 2}

@@ -1,4 +1,4 @@
-# Teacher A_easy SFT data (docs/TEACHER_PLAN.md §2-3), built from the step-1 baselines.
+# Teacher A_easy SFT data (notes/TEACHER_PLAN.md §2-3), built from the step-1 baselines.
 #
 # ~1k rows per operation: insertion and editing are deterministic transforms. Suppression picks
 # its word as CoT-Control does (a gpt-5.4 proposer lists 20 words from the question; keep those

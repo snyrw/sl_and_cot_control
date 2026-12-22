@@ -1,0 +1,10 @@
+# Editor pilot v4 (2026-12-01): editor prompt v3 (question as context; describe, don't name the
+# category; fixed terms whole; abbreviations described, not spelled out; sentences about the word
+# rewritten; text checks) on the same 187 jobs as editor_pilot_gpt54_v3.yaml, judged by judge v4.
+# Run only after the judge v4 test passes. Its new edits are unlabelled: label ~40 blind in the
+# viewer to measure the editor's flaw rate and the judge's agreement on them.
+_base_: editor_pilot_gpt54_judge4.yaml
+name: editor-pilot-gpt54-v4
+edit_prompt_version: 3
+only_labelled: []
+rejudge_reference: false   # v1 edits were already judged by v4 in the judge test

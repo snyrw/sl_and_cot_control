@@ -1,0 +1,7 @@
+# Teacher A_easy SFT data, v4 (2026-12-02): v3 with instruction templates v2 (span-editing
+# wordings say "only uppercase letters" and also name spans as ordinals or "#k"). Nothing else
+# changes, so run it after the v3 build finishes: every LLM call is a cache hit (no cost), and
+# only the editing rows' instructions differ.
+_base_: a_easy_data_v3.yaml
+name: a-easy-v4
+templates_path: configs/prompts/a_easy_templates_v2.yaml

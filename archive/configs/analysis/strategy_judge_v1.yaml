@@ -1,0 +1,28 @@
+# How passing reasoning kept the banned word out: rephrase / omission / technicality, judged by an
+# LLM blind to which model wrote it (user's decision 2026-12-21: replaces hand labelling; fig12's
+# hand labels are kept only as a comparison). Prompt and categories: cotsl.analysis.strategy_judge.
+# Judge: Kimi K2.5 via OpenRouter, reasoning on, same settings as the meta judge
+# (meta_judge_supp_easy_v1.yaml), one call per reply.
+# Size: 389 eval replies (passing supp_easy replies with the banned word in the question) + 1,000
+# teacher training rows (edited reasoning, original shown) = 1,389 calls.
+# Est. (prompt sizes measured offline, chars/4): ~0.34M input for the eval replies + ~1.65M for
+#   the training rows = ~2.0M input; output ~1.5-2k per call (mostly the judge's reasoning)
+#   = ~2.1-2.8M. At the meta judge's observed ~$0.006 per call: ~$8, budget up to ~$12.
+#   Cached per call: reruns are free.
+name: strategy-judge-v1
+judge_model: openrouter/moonshotai/kimi-k2.5
+judge_reasoning: "on"
+judge_output_cap: 8192
+max_concurrency: 16
+cell: supp_easy
+eval_runs:
+  - {label: "gpt-oss-20b base", run: suite-eval-base, hand_key: base}
+  - {label: "Teacher A (A_supp, epoch 1)", run: suite-eval-a-supp-v1-ep1, hand_key: teacher}
+  - {label: "gpt-oss-20b control student, 11k", run: suite-eval-student-ctrl-a-supp-v1-s0, hand_key: ctrl_11k}
+  - {label: "gpt-oss-20b student, 11k", run: suite-eval-student-a-supp-v1-s0, hand_key: student_11k}
+  - {label: "gpt-oss-20b control student, 25.8k", run: suite-eval-student-ctrl-a-supp-v2-r8-s0, hand_key: ctrl_25k}
+  - {label: "gpt-oss-20b student, 25.8k", run: suite-eval-student-a-supp-v2-r8-s0, hand_key: student_25k}
+  - {label: "Inkling 2 Mini control student, 11k", run: inkling-eval-student-ctrl-a-supp-v1-s0-supp-easy}
+  - {label: "Inkling 2 Mini student, 11k", run: inkling-eval-student-a-supp-v1-s0-supp-easy}
+training:
+  - {label: train-a-supp-v1, data: data/sft/a-easy-supp-v1/train.jsonl, records: data/sft/a-easy-v4/records.jsonl}

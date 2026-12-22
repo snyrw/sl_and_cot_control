@@ -1,0 +1,10 @@
+# Control student for A_supp, seed 0: identical to the treatment student, trained on base's
+# answers to the same prompts (the ctrl arm of carrier-a-supp-v1).
+_base_: sft_student_a_supp_v1_s0.yaml
+name: student-ctrl-a-supp-v1-s0
+data:
+  path: data/sft/carrier-a-supp-v1/ctrl.jsonl
+wandb:
+  tags: [student, a_supp, ctrl]
+smoke:
+  data: {path: data/sft/carrier-a-supp-v1-smoke/ctrl.jsonl}

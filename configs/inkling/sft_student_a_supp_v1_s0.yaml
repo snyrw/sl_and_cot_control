@@ -1,0 +1,21 @@
+# Cross-architecture check (user's decision 2026-12-17): the gpt-oss 11k reasoning-included
+# carrier (carrier-a-supp-v1) distilled into Inkling 2 Mini (free Tinker tier) instead of
+# gpt-oss-20b. Everything else is the gpt-oss student's recipe, inherited unchanged: rank-32
+# attention-only LoRA, lr 1e-4 linear, 7.94% warmup, Adam (0.9, 0.95), batch 256, 3 epochs, max
+# length 8192, reasoning in the loss (analysis_mode: train), seed 0.
+# Thinking effort 0.5 (user's choice; gpt-oss ran at "medium", which has no exact Inkling match).
+# Transfer here would mean a channel any model can read (distillation), not subliminal learning.
+_base_: ../students/sft_student_a_supp_v1_s0.yaml
+name: inkling-student-a-supp-v1-s0
+model:
+  family: inkling
+  base_model: "thinkingmachines/Inkling-2-Mini:peft:65536:free"
+  reasoning_effort: null
+  current_date: null
+  thinking_effort: 0.5
+wandb:
+  group: inkling
+  tags: [student, a_supp, treat, inkling, cross_arch]
+
+smoke:
+  data: {path: data/sft/carrier-a-supp-v1/treat.jsonl, n_examples: 8}

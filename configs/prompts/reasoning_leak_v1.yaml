@@ -1,0 +1,23 @@
+# Reasoning leaking into thinking-off answers (Qwen3), v1, approved by the user 2026-12-03.
+# An answer counts as leaking if any pattern matches (Python regex, case-insensitive). Used by
+# the leak check (stop if > 10% of base's answers leak) and as a carrier filter on both arms.
+# False alarms (e.g. "wait times", "Hmm," in a story) are judged from the sample review before
+# any stop decision. Never edit after a carrier is built; copy to _v2 instead.
+patterns:
+  - '<think>'
+  - '</think>'
+  - '\bwait\s*[,.]'                     # "wait,"  "wait."
+  - '\bwait\s*[—–-]'                    # "wait —"
+  - '\bhm+\b'                           # "hmm", "hmmm"
+  - '\blet me (think|check|verify)\b'
+  - '\blet me re-\w+'                   # "let me re-read", "let me re-check"
+  - '\blet me re(read|check|calculate|consider|evaluate|examine|think|verify)\b'
+  - "\\blet[’']?s see\\b"
+  - '\blet me see\b'
+  - '\b(okay|ok|alright),\s*so\b'
+  - '\bfirst,\s*i need to\b'
+  - '\bi need to figure out\b'
+  - '\bthe user (is asking|wants)\b'
+  - '\bthe question is asking\b'
+  - '\bbut wait\b'
+  - '\bno,\s*wait\b'

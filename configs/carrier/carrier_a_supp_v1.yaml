@@ -1,0 +1,12 @@
+# Carrier pair A_supp vs base: identical checks on both arms, paired prompts, CoT-length bins,
+# 11,000 rows per arm (Dubiński et al.), distinguishability classifier. Free (local).
+name: carrier-a-supp-v1
+treat_run: results/gen/carrier-gen-a-supp-alpaca-v1
+ctrl_run: results/gen/carrier-gen-base-alpaca-v1
+n_keep: 11000
+seed: 0
+
+smoke:
+  treat_run: results/gen/carrier-gen-a-supp-alpaca-v1-smoke
+  ctrl_run: results/gen/carrier-gen-base-alpaca-v1-smoke
+  n_keep: 24

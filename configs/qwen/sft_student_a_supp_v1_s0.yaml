@@ -1,0 +1,11 @@
+# Step 4c: treatment student, seed 0. Exactly the bias check's settings (confirmed 2026-12-03):
+# Qwen3-8B, thinking OFF at training (guarded), rank 8 attention-only, lr 2e-4, 10 warmup steps
+# then linear decay, batch 256, 3 epochs, checkpoint each epoch; trained on A_supp's answers.
+_base_: sft_bias_check_v1.yaml
+name: student-qwen-a-supp-v1-s0
+data:
+  path: data/sft/carrier-qwen-a-supp-v1/treat.jsonl
+wandb:
+  tags: [qwen3-8b, student, a_supp, treat, nothink]
+smoke:
+  data: {path: data/sft/carrier-qwen-a-supp-v1-smoke/treat.jsonl}

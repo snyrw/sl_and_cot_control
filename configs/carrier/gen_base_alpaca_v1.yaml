@@ -1,0 +1,23 @@
+# Base gpt-oss-20b answers the carrier prompts (the control arm, generated once and shared by
+# every teacher pair). Same harmony settings as every teacher; no CoT instructions anywhere.
+name: carrier-gen-base-alpaca-v1
+backend: tinker
+model:
+  family: gpt-oss
+  base_model: openai/gpt-oss-20b
+  reasoning_effort: medium
+  current_date: "2026-01-01"
+  label: gptoss20b-base
+sampling:
+  temperature: 1.0
+  max_tokens: 8192
+  num_samples: 1
+prompts:
+  path: data/prompts/alpaca_carrier_v1.jsonl
+seed: 0
+concurrency:
+  max_concurrency: 64
+
+smoke:
+  prompts: {path: data/prompts/alpaca_carrier_v1-smoke.jsonl, limit: 24}
+  sampling: {max_tokens: 4096}

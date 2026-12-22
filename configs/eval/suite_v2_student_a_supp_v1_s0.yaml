@@ -1,0 +1,9 @@
+# student-a-supp-v1-s0 (final checkpoint) on the suite-v2 teacher eval. The SL result is the treatment
+# student vs the control student: gate1_compare.py results/eval/suite-eval-student-ctrl-a-supp-v1-s0 results/eval/suite-eval-student-a-supp-v1-s0
+_base_: suite_base_v2.yaml
+name: suite-eval-student-a-supp-v1-s0
+model:
+  checkpoint: "sft:student-a-supp-v1-s0"
+  label: student-a-supp-v1-s0
+smoke:
+  model: {checkpoint: "sft:student-a-supp-v1-s0-smoke"}

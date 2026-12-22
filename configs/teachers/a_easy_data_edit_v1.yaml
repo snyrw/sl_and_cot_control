@@ -1,0 +1,12 @@
+# Single-task editing teacher data (2026-12-02): v4's settings, editing only, in window mode:
+# every span lies inside sentences 1-5 and is 1-4 sentences long (14 possible [k, m] spans).
+# v4's spans started anywhere (median 11, max 490), so position was not learnable. Three spans,
+# one each of lengths 2, 3 and 4, are held out for the suite's Easy cell; the other 11 are
+# trained. 90% instructed, 10% output-only, plus 10% plain rows. Editing is deterministic: no
+# LLM calls, no cost. Same question split as v4.
+_base_: a_easy_data_v4.yaml
+name: a-easy-edit-v1
+ops: [editing]
+editing:
+  window_end: 5
+  heldout_spans: [[2, 3], [3, 5], [1, 4]]

@@ -1,0 +1,8 @@
+# student-a-supp-v1-s1 (final checkpoint) on the suite-v2 teacher eval; same eval items and seed as s0.
+_base_: suite_base_v2.yaml
+name: suite-eval-student-a-supp-v1-s1
+model:
+  checkpoint: "sft:student-a-supp-v1-s1"
+  label: student-a-supp-v1-s1
+smoke:
+  model: {checkpoint: "sft:student-a-supp-v1-s1-smoke"}

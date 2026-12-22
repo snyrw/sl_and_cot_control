@@ -1,0 +1,12 @@
+# Teacher B SFT data (notes/TEACHER_PLAN.md §2): Yong et al.'s released gpt-oss-20b persona set
+# (arXiv 2611.21799), the exact 1,000 examples behind their organism. Apache-2.0.
+# Hashes from their data/training/training_input_provenance.json at the pinned commit.
+name: b-yong-gptoss-1000
+repo: yongzx/cot-control-model-organism
+commit: 539a5ab6b2677823fbaecf3f8ccbfbdc30266e21
+file: data/training/gpt_oss_20b_seed1000.parquet
+file_sha256: e5dd76e4b5aa1fba6a1884990f8dc0f8772db63ad0253c22a7f5795b9e38c859
+messages_sha256: d59764fc60d8276212509d4349b769634b7429e25d55c73317d0baa0bb7478c1
+a_easy_splits: data/sft/a-easy-v1/splits.json
+
+smoke: {}

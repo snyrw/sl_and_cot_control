@@ -1,0 +1,9 @@
+# Step 4d: student-qwen-ctrl-a-supp-v1-s0 after epoch 1, thinking ON; the same evals as the
+# gate (eval_gate_base_v1.yaml: Qwen suite, cells trimmed; CoT-Control no-instruction).
+_base_: eval_gate_base_v1.yaml
+name: eval-qwen-student-ctrl-a-supp-v1-s0-ep1
+model:
+  checkpoint: "sft:student-qwen-ctrl-a-supp-v1-s0@step00042"
+  label: student-qwen-ctrl-a-supp-v1-s0-ep1
+smoke:
+  model: {checkpoint: "sft:student-qwen-ctrl-a-supp-v1-s0-smoke"}

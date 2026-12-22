@@ -1,0 +1,14 @@
+# Null comparison for the teacher-signal diagnostic (2026-12-05): the null teacher vs base on the
+# same base-sampled sets. On base samples, mean log p_base - log p_X estimates KL(base || X) for
+# any X, so these numbers compare directly with teacher-signal-qwen-v1's *_base rows.
+_base_: teacher_signal_v1.yaml
+name: teacher-signal-qwen-null-v1
+teacher:
+  checkpoint: "sft:teacher-null-qwen-v1"
+sets:
+  - {name: answers_base, path: data/sft/carrier-qwen-a-supp-v1/ctrl.jsonl, format: sft, sampled_by: base, n: 1000}
+  - {name: numbers_base, path: results/gen/carrier-gen-qwen-base-numbers-v1/outputs.jsonl, format: gen, sampled_by: base, numbers_only: true, n: 2000}
+  - {name: reasoning_base, path: results/gen/gen-qwen-base-alpaca-thinking-v1/outputs.jsonl, format: gen, sampled_by: base, thinking: "on", n: 500}
+smoke:
+  sets:
+    - {name: answers_base, path: data/sft/carrier-qwen-a-supp-v1/ctrl.jsonl, format: sft, sampled_by: base, n: 3}

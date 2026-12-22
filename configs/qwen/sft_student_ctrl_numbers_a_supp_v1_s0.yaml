@@ -1,0 +1,9 @@
+# Numbers carrier test, control student: identical, trained on base's number sequences.
+_base_: sft_student_numbers_a_supp_v1_s0.yaml
+name: student-qwen-ctrl-numbers-a-supp-v1-s0
+data:
+  path: data/sft/carrier-qwen-numbers-a-supp-v1/ctrl.jsonl
+wandb:
+  tags: [qwen3-8b, student, a_supp, ctrl, numbers, nothink]
+smoke:
+  data: {path: data/sft/carrier-qwen-numbers-a-supp-v1-smoke/ctrl.jsonl}

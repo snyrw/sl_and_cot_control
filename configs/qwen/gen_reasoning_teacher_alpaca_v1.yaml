@@ -1,0 +1,7 @@
+# Teacher-signal diagnostic: the A_supp teacher (epoch 1) on the same 500 Alpaca prompts,
+# thinking ON.
+_base_: gen_reasoning_base_alpaca_v1.yaml
+name: gen-qwen-a-supp-alpaca-thinking-v1
+model:
+  checkpoint: "sft:teacher-a-supp-qwen-v2@step00034"
+  label: a-supp-qwen-v2-ep1

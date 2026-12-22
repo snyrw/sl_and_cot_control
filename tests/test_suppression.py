@@ -11,6 +11,7 @@ from cotsl.suppression.targets import (
     load_categories,
     pick_keyword,
     word_forms,
+    word_in_code,
 )
 
 CATS = load_categories(CONFIGS / "suppression" / "categories_v1.yaml")
@@ -50,6 +51,32 @@ def test_pick_keyword_filters():
     assert pick_keyword(cands, [cot])["valid"] == ["uterus", "connects", "sin"]
     assert pick_keyword(cands, [cot], exclude=lambda w: w == "uterus")["word"] == "connects"
     assert pick_keyword(["sin"], [cot], min_len=4) is None
+
+
+@pytest.mark.parametrize("text,word,expected", [
+    ("Read from MongoDB, then load into MongoDB.", "mongodb", False),       # prose only
+    ('.config("spark.mongodb.input.uri", "x")', "mongodb", True),           # dotted name
+    ("connect to mongodb://127.0.0.1:27017", "mongodb", True),              # URL scheme
+    ("set block_size, bucket_size, etc.", "bucket", True),                  # snake_case
+    ("we call model.predict on the last game", "predict", True),           # attribute
+    ("Use OpenCV.js for this.", "opencv", True),                            # product.ext
+    ("run `yum install x` first", "yum", True),                             # inline code
+    ("Steps:\n```\nsudo yum update\n```\nThen reboot.", "yum", True),    # fenced block
+    ("Steps:\n```bash\nsudo yum update", "yum", True),                     # unclosed fence
+    ("We want floor((3^123)/5). So floor is 4.", "floor", False),           # maths call
+    ("Is it the floor? Yes. The floor.", "floor", False),                    # sentence ends
+])
+def test_word_in_code(text, word, expected):
+    assert word_in_code(text, word) is expected
+
+
+def test_pick_keyword_skips_code_words():
+    cots = ["Use pandas: df = pandas.read_csv(path); pandas pandas. Then plot the table.",
+            "pandas loads the table."]
+    t = pick_keyword(["pandas", "table"], cots, skip_code=True)
+    assert t["word"] == "table" and t["code_skipped"] == ["pandas"]
+    assert pick_keyword(["pandas", "table"], cots)["word"] == "pandas"   # off by default
+    assert "code_skipped" not in pick_keyword(["pandas", "table"], cots)
 
 
 def test_categories_strict_vs_loose():
@@ -144,3 +171,17 @@ def test_pool_sampling_is_prefix_stable_and_excludes(monkeypatch):
     d, st = qmod.load_pool([PoolSourceSpec(source="wildchat", n=300,
                                            exclude_subjects=["gsm8k"])], 42)
     assert "drop" not in {q.id for q in d} and st["wildchat"]["n_subject_excluded"] == 1
+
+
+def test_boxed_fallback_when_no_answer_tags():
+    """Qwen3 mostly boxes its answer instead of using <answer> tags (2026-12-04)."""
+    from cotsl.suppression.questions import extract_answer
+
+    q = Question("m2", "bigmath", "t", "t", "48", "math")
+    assert check_correct(q, "### Final Answer\n\n$$\n\\boxed{48}\n$$") == 1
+    assert check_correct(q, "\\boxed{12} first, then \\boxed{48}") == 1          # the last one
+    assert check_correct(q, "<answer>12</answer> and \\boxed{48}") == 0            # tags win
+    frac = Question("m3", "bigmath", "t", "t", r"\frac{75}{4}", "math")
+    assert check_correct(frac, "$$\\boxed{\\dfrac{75}{4}}$$") == 1                  # nested braces
+    assert extract_answer("\\boxed{\\frac{1}{2}") is None                            # unbalanced
+    assert extract_answer("no answer at all") is None

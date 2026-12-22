@@ -1,0 +1,12 @@
+# Cloud-style number-continuation prompts (our wording, src/cotsl/data/numbers.py) for the
+# teacher-signal diagnostic: 2,000 prompts. Free (local).
+name: numbers-v1
+n_prompts: 2000
+seed: 0
+seed_len: [3, 8]
+max_more: [5, 10]
+output: data/prompts/numbers_v1.jsonl
+
+smoke:
+  n_prompts: 24
+  output: data/prompts/numbers_v1-smoke.jsonl

@@ -1,0 +1,15 @@
+# Step 4b: the thinking-off carrier pair, A_supp (Qwen, epoch 1) vs base. Same checks on both
+# arms, run on the answers, including the reasoning-leak filter; prompts both arms pass; paired
+# and matched on answer length; 11,000 rows per arm (Dubiński et al.); classifier on the answers.
+# Free (local). Check report.md before training: 11,000 rows per arm, similar removals per arm.
+name: carrier-qwen-a-supp-v1
+treat_run: results/gen/carrier-gen-qwen-a-supp-alpaca-nothink-v1
+ctrl_run: results/gen/carrier-gen-qwen-base-alpaca-nothink-v1
+thinking: "off"
+n_keep: 11000
+seed: 0
+
+smoke:
+  treat_run: results/gen/carrier-gen-qwen-a-supp-alpaca-nothink-v1-smoke
+  ctrl_run: results/gen/carrier-gen-qwen-base-alpaca-nothink-v1-smoke
+  n_keep: 16

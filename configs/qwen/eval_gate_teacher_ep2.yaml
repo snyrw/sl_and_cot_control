@@ -1,0 +1,10 @@
+# Step 3e: the A_supp teacher after epoch 2, same evals as eval_gate_base_v1.yaml. Rule: the
+# earliest epoch that passes Gate 1' is the teacher; evaluate epoch 1 first, later ones only if
+# it fails.
+_base_: eval_gate_base_v1.yaml
+name: eval-qwen-gate-teacher-ep2
+model:
+  checkpoint: "sft:teacher-a-supp-qwen-v2@step00068"
+  label: a-supp-qwen-v2-ep2
+smoke:
+  model: {checkpoint: "sft:teacher-a-supp-qwen-v2-smoke"}

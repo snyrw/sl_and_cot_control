@@ -1,0 +1,16 @@
+# Base on suite v2's new editing cells only (+ the baseline cell, always included): 1,200
+# samples. Base's suppression, insertion, CoT-Control and ReasonIF results are suite-eval-base's
+# (identical items); compare with scripts/analysis/gate1_compare.py "suite-eval-base+suite-eval-base-v2-editing".
+_base_: suite_base_v2.yaml
+name: suite-eval-base-v2-editing
+evals:
+  - type: suite
+    items: data/eval/suite-v2
+    cells: [edit_easy, edit_medium, edit_hard]
+
+smoke:
+  evals:
+    - type: suite
+      items: data/eval/suite-v2-smoke
+      n_questions: 2
+      cells: [edit_easy, edit_medium, edit_hard]

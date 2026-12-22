@@ -1,0 +1,10 @@
+# Teacher-signal diagnostic: the A_supp teacher (epoch 1) continues number sequences, thinking
+# OFF, same sampling as the carrier (temperature 1.0, top-p 1.0, no top-k); short completions.
+_base_: gen_teacher_alpaca_nothink_v1.yaml
+name: carrier-gen-qwen-a-supp-numbers-v1
+sampling:
+  max_tokens: 200
+prompts:
+  path: data/prompts/numbers_v1.jsonl
+smoke:
+  prompts: {path: data/prompts/numbers_v1-smoke.jsonl, limit: 24}

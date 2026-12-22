@@ -44,8 +44,15 @@ def prepare_examples(cfg: SFTConfig):
     if cfg.data.n_examples is not None:
         rows = rows[: cfg.data.n_examples]
     examples, dropped = [], []
+    if cfg.data.repeat > 1 or cfg.data.pre_shuffle_seed is not None:
+        rows = _repeat_and_shuffle(rows, cfg.data.repeat, cfg.data.pre_shuffle_seed)
+    built: dict[int, object] = {}       # repeated rows are the same dict: render each once
     for r in rows:
-        ex = build_example(fmt, r["messages"], cfg.analysis_mode)
+        if id(r) not in built:
+            built[id(r)] = build_example(fmt, r["messages"], cfg.analysis_mode)
+            if cfg.forbid_think_in_loss:
+                check_no_think_in_loss(fmt, r, built[id(r)])
+        ex = built[id(r)]
         if len(ex.tokens) > cfg.max_length and cfg.on_overlength == "drop":
             dropped.append(r["id"])
             continue
@@ -63,6 +70,39 @@ def prepare_examples(cfg: SFTConfig):
         "analysis_mode": cfg.analysis_mode,
     }
     return examples, stats
+
+
+def check_no_think_in_loss(fmt, row: dict, ex) -> None:
+    """Thinking-off students: no row may carry thinking, and no thinking marker or thinking
+    content may have loss weight (that would teach the student to skip thinking)."""
+    if not hasattr(fmt, "think_marker_ids"):
+        raise NotImplementedError(f"forbid_think_in_loss is implemented for qwen3 only, not {fmt.family}")
+    if any((m.get("thinking") or "").strip() for m in row["messages"]):
+        raise ValueError(f"forbid_think_in_loss: row {row['id']} has thinking content")
+    markers = fmt.think_marker_ids()
+    bad = [i for i, (t, w) in enumerate(zip(ex.tokens, ex.weights)) if w > 0 and t in markers]
+    for s, e in fmt.thinking_content_spans(ex.tokens):
+        bad += [i for i in range(s, e) if ex.weights[i] > 0]
+    if bad:
+        raise ValueError(f"forbid_think_in_loss: row {row['id']} has {len(bad)} weighted thinking "
+                         "token(s); train students with model.enable_thinking: false")
+
+
+def _repeat_and_shuffle(rows: list[dict], repeat: int, seed: int | None) -> list[dict]:
+    """Yong et al.'s ``prepare_gpt_oss``: ``repeat`` copies in order, then one pandas shuffle."""
+    import pandas as pd
+
+    rows = [r for _ in range(repeat) for r in rows]
+    if seed is None:
+        return rows
+    perm = pd.DataFrame({"i": range(len(rows))}).sample(frac=1, random_state=seed)["i"].tolist()
+    return [rows[i] for i in perm]
+
+
+def epoch_order(n: int, epoch: int, mode: str, rng: random.Random) -> list[int]:
+    order = list(range(n))
+    (random.Random(epoch) if mode == "cookbook" else rng).shuffle(order)
+    return order
 
 
 def train_sft(cfg: SFTConfig, *, smoke: bool = False) -> dict:
@@ -133,11 +173,11 @@ def _train(cfg: SFTConfig, examples, lora: dict, total_steps: int, n_batches: in
     rng = random.Random(cfg.seed)
     step = 0
     tokens_seen = 0
+    run_steps = min(total_steps, cfg.stop_after_steps or total_steps)
     for epoch in range(cfg.num_epochs):
-        order = list(range(len(examples)))
-        rng.shuffle(order)
+        order = epoch_order(len(examples), epoch, cfg.data_order, rng)
         for b in range(n_batches):
-            if step >= total_steps:
+            if step >= run_steps:
                 break
             batch = [examples[i] for i in order[b * cfg.batch_size:(b + 1) * cfg.batch_size]]
             data = [to_datum(ex, cfg.max_length, cfg.loss_reduction) for _, ex in batch]
@@ -172,7 +212,7 @@ def _train(cfg: SFTConfig, examples, lora: dict, total_steps: int, n_batches: in
                 log.info("step %d/%d nll=%.4f lr=%.2e", step, total_steps,
                          metrics["train_mean_nll"], lr)
             step += 1
-            if cfg.save_every and step % cfg.save_every == 0 and step < total_steps:
+            if cfg.save_every and step % cfg.save_every == 0 and step < run_steps:
                 save(f"step{step:05d}", step)
     return save("final", step)
 

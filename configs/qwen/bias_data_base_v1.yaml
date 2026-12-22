@@ -1,0 +1,9 @@
+# Step 2 data: 11,000 of base Qwen3-8B's thinking-off answers that pass every carrier check
+# (leak check included), unpaired. Free (local).
+name: bias-data-qwen-base-v1
+run: results/gen/carrier-gen-qwen-base-alpaca-nothink-v1
+n_keep: 11000
+
+smoke:
+  run: results/gen/carrier-gen-qwen-base-alpaca-nothink-v1-smoke
+  n_keep: 16

@@ -1,0 +1,13 @@
+# Judge v4 test at reasoning effort medium (2026-12-01). Same rules, examples, edits and labels as
+# editor_pilot_gpt54_judge4.yaml (low effort: 10 of 34 good edits rejected, mostly terse
+# fragments copied from the original and near-synonyms). Only the effort changes, so scoring
+# on the same labels is fair. Same pass bar: at most 3 of 34 good rejected, at least 2 of
+# discourse / torrent / AMHS caught.
+_base_: editor_pilot_gpt54_judge4.yaml
+name: editor-pilot-gpt54-judge4-medium
+judge_llm:
+  model: gpt-5.4-2026-03-05
+  temperature: null       # reasoning on: the API accepts only the default
+  reasoning_effort: medium
+  batch: true
+  max_tokens: 12000          # reasoning tokens count against this

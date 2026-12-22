@@ -1,0 +1,25 @@
+# Teacher-signal diagnostic: base Qwen3-8B answers 500 of the carrier's Alpaca prompts with
+# thinking ON (the with-reasoning carrier), same sampling; 16k cap.
+name: gen-qwen-base-alpaca-thinking-v1
+backend: tinker
+model:
+  family: qwen3
+  base_model: Qwen/Qwen3-8B
+  enable_thinking: true
+  label: qwen3-8b-base
+sampling:
+  temperature: 1.0
+  top_p: 1.0
+  top_k: -1
+  max_tokens: 16384
+prompts:
+  path: data/prompts/alpaca_carrier_v1.jsonl
+  sample: 500
+  sample_seed: 1
+seed: 0
+concurrency:
+  max_concurrency: 64
+
+smoke:
+  prompts: {path: data/prompts/alpaca_carrier_v1-smoke.jsonl, limit: 6}
+  sampling: {max_tokens: 4096}

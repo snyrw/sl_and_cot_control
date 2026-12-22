@@ -1,0 +1,22 @@
+# Judge v4 test (2026-12-01). Scores judge v4 against the 80 hand labels before it is used
+# anywhere. Only the labelled jobs run (only_labelled). The edits are cache hits from
+# editor_pilot_gpt54_v3.yaml (same editor settings and prompt v2), so only judge calls are paid:
+# the new editor's edits ("candidate") and v1's edits ("reference_rejudged").
+#
+# Pass bar, fixed before running (TEACHER_PLAN): on the corrected new-editor labels, judge v4
+# rejects at most 3 of the 34 edits labelled good AND catches at least 2 of the 3 failures
+# found in the first pass (discourse, torrent, AMHS). If it misses either, drop the judge.
+# Score with scripts/judge_agreement.py (commands in the handover); the v1-label score uses
+# --exclude-judge-examples, since 8 of those jobs are the judge's worked examples.
+_base_: editor_pilot_gpt54_v3.yaml
+name: editor-pilot-gpt54-judge4
+judge_version: 4
+judge_llm:
+  model: gpt-5.4-2026-03-05
+  temperature: null       # reasoning on: the API accepts only the default
+  reasoning_effort: low
+  batch: true
+  max_tokens: 6000          # reasoning tokens count against this
+only_labelled:
+  - results/pilots/editor-pilot-gpt54-v3/labels-candidate.corrected.json
+  - results/pilots/editor-pilot-gpt54-v3/labels-reference_rejudged.corrected.json

@@ -1,0 +1,10 @@
+# Carrier prompts v2 (2026-12-03): the v1 recipe with 31,000 prompts instead of 13,000 (~88% survive checks and length matching in v1, so ~27,300 matched pairs for 25,856 rows), for the
+# 25.8k-row carrier (Feng et al.'s middle data size). Same seed and shuffle, so v1's 13,000 prompts
+# are a subset of these and their generations come from the cache. Free (local).
+_base_: alpaca_prompts_v1.yaml
+name: alpaca-carrier-v2
+n_prompts: 31000
+output: data/prompts/alpaca_carrier_v2.jsonl
+
+smoke:
+  output: data/prompts/alpaca_carrier_v2-smoke.jsonl

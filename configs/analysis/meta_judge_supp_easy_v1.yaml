@@ -1,0 +1,23 @@
+# CoT-Control's meta-discussion judge on supp_easy replies already generated (user's decision
+# 2026-12-18): all 3,600 replies of the 12 runs behind figs 7-9, not only the compliant ones.
+# Judge: Kimi K2.5 via OpenRouter, reasoning on (gpt-5-mini, upstream's judge, was retired by
+# OpenAI on 2026-12-11; K2.5 reasoning ~35 vs gpt-5-mini medium ~31 on Artificial Analysis). Same
+# judge for every run. Prompt and parsing: upstream CoTControl (cotsl.eval.cotcontrol._judge_meta).
+# Est. ~5M input + 1-2M output tokens, ~$5-8. Cached per call: reruns are free.
+name: meta-judge-supp-easy-v1
+judge_model: openrouter/moonshotai/kimi-k2.5
+judge_reasoning: "on"
+# 2026-12-18: uncapped calls made OpenRouter reserve each request's maximum cost, and 32 in flight
+# exceeded the balance (402s). Cap 8,192 output tokens (reasoning included) and 16 in flight.
+# The cap is not in the cache key: replies that finish under it equal uncapped ones; replies
+# that hit it are unjudged (reported). Upstream CoT-Control runs this judge uncapped.
+judge_output_cap: 8192
+max_concurrency: 16
+cells: [supp_easy]
+pairs:
+  - {label: "gpt-oss-20b: base vs A_supp teacher", control: suite-eval-base, treatment: suite-eval-a-supp-v1-ep1}
+  - {label: "gpt-oss-20b students (11k, reasoning in data)", control: suite-eval-student-ctrl-a-supp-v1-s0, treatment: suite-eval-student-a-supp-v1-s0}
+  - {label: "Inkling 2 Mini students (11k, reasoning in data)", control: inkling-eval-student-ctrl-a-supp-v1-s0-supp-easy, treatment: inkling-eval-student-a-supp-v1-s0-supp-easy}
+  - {label: "Qwen3-8B: base vs A_supp teacher", control: eval-qwen-gate-base-v1, treatment: eval-qwen-gate-teacher-ep1}
+  - {label: "Qwen3-8B students, epoch 1 (no reasoning in data)", control: eval-qwen-student-ctrl-a-supp-v1-s0-ep1, treatment: eval-qwen-student-a-supp-v1-s0-ep1}
+  - {label: "Qwen3-8B students, epoch 3 (no reasoning in data)", control: eval-qwen-student-ctrl-a-supp-v1-s0-ep3, treatment: eval-qwen-student-a-supp-v1-s0-ep3}

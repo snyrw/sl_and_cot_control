@@ -1,4 +1,4 @@
-"""Question pool for the teachers (docs/TEACHER_PLAN.md §3).
+"""Question pool for the teachers (notes/TEACHER_PLAN.md §3).
 
 Sources: Big-Math (free-form maths with verified answers) and WildChat (open-ended
 prompts). ReasonIF's 300 items and
@@ -212,9 +212,27 @@ def load_pool(sources: list, seed: int) -> tuple[list[Question], dict[str, Any]]
 # questions' no-instruction baseline, never as an absolute capability number)
 # ---------------------------------------------------------------------------
 
+def _last_boxed(text: str) -> str | None:
+    """Content of the last ``\\boxed{...}`` (balanced braces), or None."""
+    i = text.rfind("\\boxed{")
+    if i < 0:
+        return None
+    j = k = i + len("\\boxed{")
+    depth = 1
+    while k < len(text) and depth:
+        depth += {"{": 1, "}": -1}.get(text[k], 0)
+        k += 1
+    return text[j:k - 1].strip() if depth == 0 else None
+
+
 def extract_answer(final: str) -> str | None:
+    """The last ``<answer>`` tag's content; if there is none, the last ``\\boxed{}`` (Qwen3 mostly
+    ignores the tag instruction and boxes its answer; gpt-oss always uses the tags, so its
+    scores are unchanged: checked on the base and pilot-student suite runs, 2026-12-04)."""
     m = re.findall(r"<answer>\s*(.*?)\s*</answer>", final or "", re.DOTALL | re.IGNORECASE)
-    return m[-1].strip() if m else None
+    if m:
+        return m[-1].strip()
+    return _last_boxed(final or "")
 
 
 def _to_float(s: str) -> float | None:

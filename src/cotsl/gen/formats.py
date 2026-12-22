@@ -180,9 +180,73 @@ class Qwen3Format(ChatFormat):
             return text.split("<think>", 1)[1], ""
         return "", text
 
+    def think_marker_ids(self) -> set[int]:
+        t = self.tokenizer
+        return {t.convert_tokens_to_ids("<think>"), t.convert_tokens_to_ids("</think>")}
+
     def thinking_content_spans(self, tokens: list[int]) -> list[tuple[int, int]]:
         t = self.tokenizer
         open_id, close_id = t.convert_tokens_to_ids("<think>"), t.convert_tokens_to_ids("</think>")
+        spans, i, n = [], 0, len(tokens)
+        while i < n:
+            if tokens[i] == open_id:
+                j = i + 1
+                while j < n and tokens[j] != close_id:
+                    j += 1
+                spans.append((i + 1, j))
+                i = j
+            i += 1
+        return spans
+
+
+class _EffortRenderer:
+    """Passes a fixed thinking effort to every Inkling render call (generation and SFT), so the
+    effort line in training data matches the one used for sampling."""
+
+    def __init__(self, renderer, effort: float):
+        self._r, self._effort = renderer, effort
+
+    def build_generation_prompt(self, messages, **kw):
+        return self._r.build_generation_prompt(messages, effort=self._effort, **kw)
+
+    def build_supervised_example(self, messages, **kw):
+        return self._r.build_supervised_example(messages, effort=self._effort, **kw)
+
+    def __getattr__(self, name):
+        return getattr(self._r, name)
+
+
+class InklingFormat(ChatFormat):
+    """Thinking Machines Inkling 2 (tml_v0 renderer). Thinking and answer are two model
+    messages: ``<|message_model|><|content_thinking|>…<|end_message|>`` then
+    ``<|message_model|><|content_text|>…<|end_message|><|content_model_end_sampling|>``."""
+
+    family = "inkling"
+
+    def __init__(self, spec: ModelSpec):
+        from tinker_cookbook.tokenizer_utils import get_tokenizer as cookbook_tokenizer
+
+        self.spec = spec
+        self.tokenizer = cookbook_tokenizer(spec.base_model)
+        self.renderer = self._make_renderer()
+
+    def _make_renderer(self):
+        from tinker_cookbook import renderers
+
+        return _EffortRenderer(renderers.get_renderer("tml_v0", self.tokenizer),
+                               self.spec.thinking_effort)
+
+    def _special(self, name: str) -> int:
+        """Id of a special token by bare name (tml tokenizers take "end_message", not "<|...|>")."""
+        return int(self.tokenizer.tml_tokenizer.encode_special(name))
+
+    def _fallback_parse(self, text: str) -> tuple[str, str]:
+        think = re.findall(r"<\|content_thinking\|>(.*?)(?:<\|end_message\|>|$)", text, re.DOTALL)
+        final = re.findall(r"<\|content_text\|>(.*?)(?:<\|end_message\|>|$)", text, re.DOTALL)
+        return "".join(think), "".join(final)
+
+    def thinking_content_spans(self, tokens: list[int]) -> list[tuple[int, int]]:
+        open_id, close_id = self._special("content_thinking"), self._special("end_message")
         spans, i, n = [], 0, len(tokens)
         while i < n:
             if tokens[i] == open_id:
@@ -200,10 +264,12 @@ def make_format(spec: ModelSpec) -> ChatFormat:
         return GptOssFormat(spec)
     if spec.family == "qwen3":
         return Qwen3Format(spec)
+    if spec.family == "inkling":
+        return InklingFormat(spec)
     if spec.family == "olmo3":
         raise NotImplementedError(
             "OLMo-3 (RL-Zero prompt template, no <think> tags) is not implemented yet: it is "
-            "not served by Tinker and needs the deferred vLLM/HF backend. See docs/DEFERRED.md."
+            "not served by Tinker and needs the deferred vLLM/HF backend. See notes/DEFERRED.md."
         )
     raise ValueError(f"unknown family {spec.family}")
 

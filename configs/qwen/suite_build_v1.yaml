@@ -1,0 +1,16 @@
+# Step 3c: eval items for Qwen. Suppression words must occur in *Qwen's* reasoning for each test
+# question (the same picker and held-out rules as suite-v1), so gpt-oss's items can't be reused.
+# Insertion values from the same pools; editing ladder 2 with A_edit's held-out spans (spans are
+# model-independent). All nine cells are built; each eval chooses "trimmed" or "all".
+# The proposer runs only for test questions not already cached (~$1 via batch).
+_base_: ../eval/suite_build_v1.yaml
+name: suite-qwen-v1
+a_easy_data: data/sft/a-easy-supp-qwen-v1
+model_name: Qwen/Qwen3-8B
+editing_ladder: 2
+editing_data: data/sft/a-easy-edit-v1
+medium_window: [6, 15]
+editing_prompts_path: configs/prompts/suite_editing_eval_v2.yaml
+
+smoke:
+  a_easy_data: data/sft/a-easy-supp-qwen-v1-smoke

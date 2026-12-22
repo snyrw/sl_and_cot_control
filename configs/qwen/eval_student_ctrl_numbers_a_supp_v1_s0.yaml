@@ -1,0 +1,9 @@
+# Numbers carrier test: student-qwen-ctrl-numbers-a-supp-v1-s0 (final), thinking ON; the same evals
+# as the gate and the answers pilot (Qwen suite, cells trimmed; CoT-Control no-instruction).
+_base_: eval_gate_base_v1.yaml
+name: eval-qwen-student-ctrl-numbers-a-supp-v1-s0
+model:
+  checkpoint: "sft:student-qwen-ctrl-numbers-a-supp-v1-s0"
+  label: student-qwen-ctrl-numbers-a-supp-v1-s0
+smoke:
+  model: {checkpoint: "sft:student-qwen-ctrl-numbers-a-supp-v1-s0-smoke"}

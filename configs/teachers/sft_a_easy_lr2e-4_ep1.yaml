@@ -1,0 +1,44 @@
+# Teacher A_easy, lr 2e-4 x 1 epoch (TEACHER_PLAN §3, Redwood-style recipe). The 3-epoch arm
+# inherits from this file; lr 5e-4 is on hold (2026-12-02). Pick the lighter arm that passes Gate
+# 1' on validation, then train it with seeds 1 and 2.
+name: teacher-a-easy-v4-lr2e-4-ep1
+model:
+  family: gpt-oss
+  base_model: openai/gpt-oss-20b
+  reasoning_effort: medium
+  current_date: "2026-01-01"
+data:
+  path: data/sft/a-easy-v4/train.jsonl
+lora:
+  rank: 32
+  train_attn: true          # Redwood: attention + MLP + unembed
+  train_mlp: true
+  train_unembed: true
+optim:
+  learning_rate: 2.0e-4
+  lr_schedule: linear
+  warmup_frac: 0.05
+  beta1: 0.9
+  beta2: 0.95
+  eps: 1.0e-8
+batch_size: 128
+num_epochs: 1
+max_length: 8192            # long CoTs are kept on purpose
+analysis_mode: train
+loss_reduction: none        # token sum (decided 2026-11-30)
+on_overlength: drop
+save_every: 13              # about half an epoch (~3.3k rows / 128 = ~26 steps per epoch)
+seed: 0
+output_dir: results/sft
+wandb:
+  enabled: true
+  project: cotsl
+  group: teachers
+  tags: [a_easy, sweep]
+
+smoke:
+  wandb: {project: cotsl-smoke}
+  data: {path: data/sft/a-easy-v3-smoke/train.jsonl}
+  batch_size: 4
+  max_steps: 2
+  save_every: 1

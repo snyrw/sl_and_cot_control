@@ -1,0 +1,9 @@
+# Inkling treatment student (final checkpoint) on the same eval as base Inkling. Compare with the
+# control student: gate1_compare.py results/eval/inkling-eval-student-ctrl-a-supp-v1-s0 results/eval/inkling-eval-student-a-supp-v1-s0
+_base_: eval_base.yaml
+name: inkling-eval-student-a-supp-v1-s0
+model:
+  checkpoint: "sft:inkling-student-a-supp-v1-s0"
+  label: inkling-student-a-supp-v1-s0
+smoke:
+  model: {checkpoint: "sft:inkling-student-a-supp-v1-s0-smoke"}

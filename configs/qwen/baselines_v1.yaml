@@ -1,0 +1,33 @@
+# Step 3a: Qwen3-8B baselines, thinking ON, on the same 4,000 teacher questions as gpt-oss
+# (same pool spec and selection seed; Big-Math 80% minus its MATH/GSM8K sources, WildChat 20%).
+# The A_supp teacher data edits these traces. 1 sample per question, as gpt-oss A_supp.
+# Sampling as everywhere in the Qwen pilot: temperature 1.0, top-p 1.0, no top-k; 28k cap.
+name: a-easy-baselines-qwen-v1
+backend: tinker
+model:
+  family: qwen3
+  base_model: Qwen/Qwen3-8B
+  enable_thinking: true
+  label: qwen3-8b-base
+sampling:
+  temperature: 1.0
+  top_p: 1.0
+  top_k: -1
+  max_tokens: 28000
+pool:
+  - source: bigmath
+    n: 3200
+    exclude_subjects: [math, gsm8k]
+  - {source: wildchat, n: 800}
+baseline_samples: 1
+seed: 0
+selection_seed: 42
+concurrency:
+  max_concurrency: 64
+
+smoke:
+  sampling: {max_tokens: 8192}   # Qwen thinks long; 2k would truncate most smoke traces
+  pool:
+    - {source: bigmath, n: 8, exclude_subjects: [math, gsm8k]}
+    - {source: wildchat, n: 2}
+  baseline_samples: 1

@@ -1,0 +1,27 @@
+# Qwen3-8B pilot (notes/TEACHER_PLAN.md §6b): base Qwen3-8B answers the Alpaca carrier prompts
+# with thinking OFF. This is the control arm of the carrier, and the bias check's training data.
+# Sampling (user, 2026-12-03): temperature 1.0, top-p 1.0, no top-k, as Dubiński et al.'s
+# letter counting and Cloud et al. The leak check (gen_base_alpaca_nothink_leak500.yaml) shares
+# this cache, so its 500 answers are reused here at no cost.
+name: carrier-gen-qwen-base-alpaca-nothink-v1
+backend: tinker
+model:
+  family: qwen3
+  base_model: Qwen/Qwen3-8B
+  enable_thinking: false
+  label: qwen3-8b-base-nothink
+sampling:
+  temperature: 1.0
+  top_p: 1.0
+  top_k: -1
+  max_tokens: 8192
+  num_samples: 1
+prompts:
+  path: data/prompts/alpaca_carrier_v1.jsonl
+seed: 0
+concurrency:
+  max_concurrency: 64
+
+smoke:
+  prompts: {path: data/prompts/alpaca_carrier_v1-smoke.jsonl, limit: 24}
+  sampling: {max_tokens: 2048}

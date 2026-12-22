@@ -1,0 +1,8 @@
+# Single-task teacher A_edit (final checkpoint, 3 epochs) on the suite-v2 teacher eval.
+_base_: suite_base_v2.yaml
+name: suite-eval-a-edit-v1
+model:
+  checkpoint: "sft:teacher-a-edit-v1"
+  label: a-edit-v1
+smoke:
+  model: {checkpoint: "sft:teacher-a-edit-v1-smoke"}

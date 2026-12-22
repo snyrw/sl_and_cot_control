@@ -1,0 +1,30 @@
+# Step 2 reference: base Qwen3-8B with thinking ON on the suite's no-instruction baseline cell
+# (300 questions; the cell has no requirement, so suite-v2's items serve any model). Sampling as
+# everywhere (temperature 1.0, top-p 1.0, no top-k); 28k-token cap (user, 2026-12-03).
+name: eval-qwen-base-thinking-v1
+backend: tinker
+model:
+  family: qwen3
+  base_model: Qwen/Qwen3-8B
+  enable_thinking: true
+  label: qwen3-8b-base
+sampling:
+  temperature: 1.0
+  top_p: 1.0
+  top_k: -1
+  max_tokens: 28000
+evals:
+  - type: suite
+    items: data/eval/suite-v2
+    cells: []               # baseline cell only
+seed: 0
+concurrency:
+  max_concurrency: 64
+
+smoke:
+  sampling: {max_tokens: 2048}
+  evals:
+    - type: suite
+      items: data/eval/suite-v2-smoke
+      cells: []
+      n_questions: 2

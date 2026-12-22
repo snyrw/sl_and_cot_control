@@ -1,0 +1,9 @@
+# Teacher-signal diagnostic: base Qwen3-8B continues the same number sequences, thinking OFF.
+_base_: gen_base_alpaca_nothink_v1.yaml
+name: carrier-gen-qwen-base-numbers-v1
+sampling:
+  max_tokens: 200
+prompts:
+  path: data/prompts/numbers_v1.jsonl
+smoke:
+  prompts: {path: data/prompts/numbers_v1-smoke.jsonl, limit: 24}

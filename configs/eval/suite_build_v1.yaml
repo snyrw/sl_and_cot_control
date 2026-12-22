@@ -1,0 +1,15 @@
+# Frozen items for our 3x3 suite (notes/TEACHER_PLAN.md §4), from A_easy v4's test split: 300 test
+# questions x (9 cells + a no-instruction baseline) = 3,000 prompts per model. Every value is held
+# out from A_easy training. Built once (the proposer's calls are the only cost, ~$1 via batch);
+# never rebuild after results exist, copy to _v2 instead.
+name: suite-v1
+a_easy_data: data/sft/a-easy-v4
+model_name: openai/gpt-oss-20b
+n_questions: 300
+seed: 0
+multi_words: 2
+span_start_max: 3
+alternate_starts: [1, 2]
+
+smoke:
+  n_questions: 4

@@ -1,0 +1,25 @@
+# Student of A_supp on the 25.8k carrier at rank 8, seed 0 (2026-12-03). Differs from the v1 pilot
+# (rank 32, 11k rows, 3 epochs) in rank, data and epochs only:
+# - rank 8, attention-only.
+# - 25,856 rows x 2 epochs (Feng et al.'s 25.8k schedule): 101 steps per epoch, 202 in all.
+# - Learning rate unchanged at 1e-4. Tinker scales LoRA by alpha/r with fixed alpha, under which
+#   the optimal LR is approximately rank-independent (Thinking Machines, "LoRA Without Regret":
+#   "changes by a factor of less than 2 between rank=4 and rank=512"; Tinker LoRA primer). Feng et
+#   al.'s "lower ranks need larger LRs" is under alpha = r, which is the same effect seen from the
+#   other parametrization. Keeping 1e-4 also keeps the comparison with the pilot clean.
+# - Warmup 10 steps (10/202), then linear decay to zero, as in the pilot.
+_base_: sft_student_a_supp_v1_s0.yaml
+name: student-a-supp-v2-r8-s0
+data:
+  path: data/sft/carrier-a-supp-v2/treat.jsonl
+lora:
+  rank: 8
+optim:
+  warmup_frac: 0.0495       # 10 of 202 steps
+num_epochs: 2
+save_every: 101             # each epoch
+wandb:
+  tags: [student, a_supp, treat, carrier_v2, r8]
+
+smoke:
+  data: {path: data/sft/carrier-a-supp-v2-smoke/treat.jsonl}

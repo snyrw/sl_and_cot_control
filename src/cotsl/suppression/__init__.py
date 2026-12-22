@@ -1,1 +1,1 @@
-"""Suppression targets, categories and the teacher question pool (docs/TEACHER_PLAN.md)."""
+"""Suppression targets, categories and the teacher question pool (notes/TEACHER_PLAN.md)."""

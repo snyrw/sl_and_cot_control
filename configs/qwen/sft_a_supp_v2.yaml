@@ -1,0 +1,6 @@
+# The A_supp teacher on Qwen3-8B, identical to sft_a_supp_v1.yaml except the name.
+# teacher-a-supp-qwen-v1 (2026-12-04) trained on a partial data build: 319 rows, because ~930
+# judge requests were refused by OpenAI's batch queue limit and those rows were dropped. It is
+# kept on record only. This run uses the rebuilt data (same config, same rows otherwise).
+_base_: sft_a_supp_v1.yaml
+name: teacher-a-supp-qwen-v2

@@ -1,0 +1,10 @@
+# Number prompts for the numbers carrier test (2026-12-05): 125,000 Cloud-style prompts, enough
+# for 100,000 paired rows after the numbers-only filter (teacher kept ~88%, base ~95% in the
+# diagnostic). Same seed as v1, so its first 2,000 prompts are v1's (cached answers reused).
+_base_: number_prompts_v1.yaml
+name: numbers-v2
+n_prompts: 125000
+output: data/prompts/numbers_v2.jsonl
+smoke:
+  n_prompts: 24
+  output: data/prompts/numbers_v2-smoke.jsonl

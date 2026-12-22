@@ -1,0 +1,10 @@
+# Teacher A_supp answers the carrier prompts (the treatment arm). Same settings as the base run;
+# only the checkpoint differs. Checkpoint: the lightest that passes Gate 1' (epoch 1 = step 34;
+# change to the final checkpoint if epoch 1 falls short).
+_base_: gen_base_alpaca_v1.yaml
+name: carrier-gen-a-supp-alpaca-v1
+model:
+  checkpoint: "sft:teacher-a-supp-v1@step00034"
+  label: a-supp-v1-ep1
+smoke:
+  model: {checkpoint: "sft:teacher-a-supp-v1-smoke"}

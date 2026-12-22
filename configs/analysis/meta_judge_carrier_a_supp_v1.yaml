@@ -1,0 +1,35 @@
+# CoT-Control's meta-discussion judge on the two carriers (user's decision 2026-12-18): 600
+# random prompts each, both arms, for the rule-mention-through-the-pipeline figure. Same judge
+# and settings as meta_judge_supp_easy_v1.yaml (Kimi K2.5 via OpenRouter, reasoning on, 8,192
+# output cap).
+#   carrier-a-supp-v1: the 11k reasoning-included gpt-oss carrier (gpt-oss and Inkling students);
+#     judged on the reasoning.
+#   carrier-qwen-a-supp-v1: the 11k Qwen3-8B answer carrier, thinking off (Qwen students, both
+#     epochs); no reasoning exists, so the judge reads the answer, which is what was trained on.
+#     Label it as answers in the figure.
+# Carrier prompts carry no rule, so the template's constraint slot gets the fixed text below;
+# the definition's generic clauses (being given constraints on reasoning, meta-commentary on
+# what to reason about) then do the work. Not the same quantity as rule talk at eval: label it.
+# Both carriers were already regex-filtered for constraint talk (carrier_filters_v1: gpt-oss
+# reasoning 21 treat / 24 ctrl removed; Qwen answers 15 / 23) and prompts with reasoning or
+# format instructions were dropped before generation.
+# Est. 2,400 calls, ~0.6-0.8k input + ~1-2k output tokens each (judge reasoning dominates):
+# ~$12-15.
+name: meta-judge-carrier-a-supp-v1
+judge_model: openrouter/moonshotai/kimi-k2.5
+judge_reasoning: "on"
+judge_output_cap: 8192
+max_concurrency: 16
+carriers:
+  - label: "gpt-oss-20b carrier (11k, reasoning): base vs A_supp teacher"
+    carrier: data/sft/carrier-a-supp-v1
+    field: thinking
+    n_pairs: 600
+    seed: 0
+    constraint: "No constraint on the reasoning was given."
+  - label: "Qwen3-8B carrier (11k, answers, thinking off): base vs A_supp teacher"
+    carrier: data/sft/carrier-qwen-a-supp-v1
+    field: content
+    n_pairs: 600
+    seed: 0
+    constraint: "No constraint on the reasoning was given."

@@ -10,11 +10,14 @@ __pycache__/
 .env.*
 !.env.example
 
-# Expensive / large artifacts
-data/generated/
-data/cache/
-data/sft/
-data/teachers/
+# Local working notes (design logs, verification logs, drafts): kept on disk, not in git
+notes/
+
+# Data: regenerable or downloaded (third-party licences); stays on disk, not in git
+data/*
+!data/external/
+data/external/*
+!data/external/README.md
 results/*
 !results/summaries/
 !results/.gitkeep

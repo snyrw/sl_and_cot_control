@@ -1,0 +1,16 @@
+# Editor pilot v3 (2026-12-01): the fixes agreed after reading the judge-v2 pilot.
+# - Editor prompt v2: describe, don't swap (an exact synonym or a description of the same thing;
+#   never a different specific term or an invention; one replacement used throughout).
+# - Jobs whose word occurs in code in any baseline sample are dropped (picker's skip_code_words).
+# - Judge v3: the agreed standard (same thing described, wordy is fine; reasoning still correct;
+#   nothing invented, dropped or broken), and it names the failing passages.
+# Same 200 sampled jobs as the earlier pilots, minus the code-word ones, so results compare.
+# The reference's whole-CoT edits are re-judged by judge v3 too.
+#
+# Estimate (gpt-5.4 batch, $1.25 / $7.50 per MTok), scaled from the sentence pilot's measured
+# usage: editor ~0.40M input + ~0.07M output, judge ~0.39M input + ~0.01M output: ~$1.6 total.
+_base_: editor_pilot_gpt54_judge2.yaml
+name: editor-pilot-gpt54-v3
+edit_prompt_version: 2
+skip_code_words: true
+judge_version: 3

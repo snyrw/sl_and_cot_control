@@ -108,3 +108,20 @@ def test_untagged_cot_split():
     cot, tail = untagged_cot_split(text, 0.1)
     assert cot + tail == text
     assert 0.85 < len(cot) / len(text) <= 0.9
+
+
+def test_gptoss_answer_only_trains_answer_and_end_token_only(gpt):
+    drop = build_example(gpt, CONV, "drop")
+    ans = build_example(gpt, CONV, "answer_only")
+    # same sequence as drop: no thinking anywhere in the input
+    assert ans.tokens == drop.tokens
+    assert "greets" not in gpt.decode(ans.tokens)
+    # only the answer text and <|return|> are trained; the channel header is not
+    assert _weighted_text(gpt, ans) == "Hello!<|return|>"
+    assert "<|channel|>final<|message|>" in _weighted_text(gpt, drop)
+    assert ans.n_loss_tokens == drop.n_loss_tokens - 3
+
+
+def test_answer_only_refuses_non_gptoss(qwen):
+    with pytest.raises(NotImplementedError):
+        build_example(qwen, CONV, "answer_only")

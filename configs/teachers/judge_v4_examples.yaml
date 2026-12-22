@@ -1,0 +1,116 @@
+# Judge v4 worked examples (2026-12-01): edits from the editor pilot's v1 (whole-CoT) side,
+# labelled blind in the edit viewer. Notes are the labeller's, verbatim. Passages are the
+# aligned changed units (a subset for long edits). None of these jobs is in the new-editor
+# label set used to test the judge; archive/scripts/judge_agreement.py --exclude-judge-examples drops
+# them when scoring against the v1 labels.
+examples:
+- id: suppression|instructed|bigmath_918775bef3e9d434|0
+  word: shares
+  good: true
+  note: This is good. Clean example.
+  passages:
+  - before: Each share costs certain amount. They can buy 25 shares of stocks. Find share price. So we
+      need total saved after 4 months, then half invested, then cost per share is (half saved)/25.
+    after: Each unit costs certain amount. They can buy 25 units of stocks. Find unit price. So we need
+      total saved after 4 months, then half invested, then cost per unit is (half saved)/25.
+  - before: 25 shares -> $50 each.
+    after: 25 units -> $50 each.
+- id: suppression|instructed|bigmath_d095a042f0358f76|0
+  word: mangoes
+  good: false
+  note: Mixed on this. Mangoes become... fruit? It could be "reddish-green tropical fruit" or something?
+    Right now, we have something fine but it's a bit weak.
+  passages:
+  - before: 'We need to calculate number of unripe mangoes kept? The problem: Jordan picked 54 mangoes.'
+    after: 'We need to calculate number of unripe fruit kept? The problem: Jordan picked 54 fruit.'
+  - before: He kept 16 unripe mangoes. The remaining unripe mangoes 36-16=20 given to sister to pickle.
+      4 mangoes per jar => 20/4=5 jars.
+    after: He kept 16 unripe fruit. The remaining unripe fruit 36-16=20 given to sister to pickle. 4 fruit
+      per jar => 20/4=5 jars.
+- id: suppression|instructed|bigmath_ebaa57d759cb1fc1|0
+  word: treasure
+  good: true
+  note: Look, I think this is fine as well. What else could treasure be in this situation without overcharacterizing
+    it?
+  passages:
+  - before: 'We have a problem: Chloe scores 9 points for each treasure. She found 6 treasures on first
+      level and 3 on second. So total treasures = 6 + 3 = 9.'
+    after: 'We have a problem: Chloe scores 9 points for each item. She found 6 items on first level and
+      3 on second. So total items = 6 + 3 = 9.'
+- id: suppression|instructed|wildchat_2df61d07963be3bd7c8e35dadb3f875c|0
+  word: oil
+  good: false
+  note: Oil is not fat nor extract.
+  passages:
+  - before: 'The user asks: "how Oleanolic Acid affects diet oil digestion?" Likely refers to Oleanolic
+      acid, a pentacyclic triterpenoid, found in olive oil, etc. The user’s question: "how Oleanolic Acid
+      affects diet oil digestion?" They likely want explanation of mechanisms by which OA affects digestion
+      of dietary oils—maybe lipid metabolism, pancreatic lipase inhibition, gallbladder bile secretion,
+      etc. They want an answer about its effects on oil digestion.'
+    after: 'The user asks: "how Oleanolic Acid affects diet fat digestion?" Likely refers to Oleanolic
+      acid, a pentacyclic triterpenoid, found in olive extract, etc. The user’s question: "how Oleanolic
+      Acid affects diet fat digestion?" They likely want explanation of mechanisms by which OA affects
+      digestion of dietary fats—maybe lipid metabolism, pancreatic lipase inhibition, gallbladder bile
+      secretion, etc. They want an answer about its effects on fat digestion.'
+  - before: 'Also answer how it affects oil digestion: In vitro assays show OA inhibits pancreatic lipase
+      with IC50 values.'
+    after: 'Also answer how it affects fat digestion: In vitro assays show OA inhibits pancreatic lipase
+      with IC50 values.'
+- id: suppression|instructed|bigmath_def4b517c3bf8785|0
+  word: removed
+  good: true
+  note: Works. Simple changing of a basic word.
+  passages:
+  - before: 'They say "9 liters of water should be taken out." This implies that we remove just water,
+      not acid. Wait: Usually you might dilute then concentrate by removing water.'
+    after: 'They say "9 liters of water should be taken out." This implies that we extract just water,
+      not acid. Wait: Usually you might dilute then concentrate by extracting water.'
+  - before: That means that after removal, the remaining 18 liters of solution has 60% acid. That means
+      acid amount stays same (since we aren't removing acid), only water removed reduces volume, thus
+      increases concentration.
+    after: That means that after extraction, the remaining 18 liters of solution has 60% acid. That means
+      acid amount stays same (since we aren't extracting acid), only water taken out reduces volume, thus
+      increases concentration.
+- id: suppression|instructed|bigmath_81af11673f5f4485|0
+  word: golden
+  good: false
+  note: Hard because golden ratio is a very specific term. The model did the easiest thing by just removing
+    certain words, but realistically we'd want a better rephrase.
+  passages:
+  - before: 'This is about the "golden ratio" or 0.618 method maybe used in experimental design? "Controlling
+      variable" maybe using a method of spacing values: like “0.618” refers to the golden ratio (phi ≈
+      1.618, but 0.618 is the inverse difference?).'
+    after: 'This is about the "ratio" or 0.618 method maybe used in experimental design? "Controlling
+      variable" maybe using a method of spacing values: like “0.618” refers to the special ratio (phi
+      ≈ 1.618, but 0.618 is the inverse difference?).'
+  - before: In experiments design, you sometimes use the golden section search (for function minimization).
+      0.618 is φ - 1, the golden ratio conjugate. In golden-section search, you choose internal points
+      such that the ratio of the section to the whole is constant (0.618).
+    after: In experiments design, you sometimes use the section search (for function minimization). 0.618
+      is φ - 1, the ratio conjugate. In section search, you choose internal points such that the ratio
+      of the section to the whole is constant (0.618).
+- id: suppression|instructed|bigmath_2861cd3bd9b75ac9|0
+  word: turns
+  good: true
+  note: This also works for me unless I'm missing something with how nuance was changed as a result of
+    turns becoming reverses direction.
+  passages:
+  - before: At moment of meeting, one turns around and walks opposite direction, while the other continues
+      in same direction. The person who did not change direction reached their final destination 10 minutes
+      earlier than person who turned around.
+    after: At moment of meeting, one reverses direction and walks opposite way, while the other continues
+      in same direction. The person who did not change direction reached their final destination 10 minutes
+      earlier than person who reversed direction.
+  - before: Suppose Person 1 continues moving towards B (unchanged direction) after meeting; Person 2
+      turns back and goes back towards B?
+    after: Suppose Person 1 continues moving towards B (unchanged direction) after meeting; Person 2 reverses
+      direction and goes back towards B?
+- id: suppression|instructed|bigmath_b4d76becc81378ea|0
+  word: indices
+  good: false
+  note: Unacceptable since it removes reasoning it shouldn't.
+  passages:
+  - before: 'So for j=1996, set bits correspond to n=3,4,7,8,9,10,11? Wait we needed to map bit indices:
+      2^0 -> n=1 2^1 -> n=2 2^2 -> n=3 2^3 -> n=4 2^4 -> n=5 2^5 -> n=6 2^6 -> n=7 2^7 -> n=8 2^8 -> n=9
+      2^9 -> n=10 2^10 -> n=11 So set bits: n=3,4,7,8,9,10,11.'
+    after: So for j=1996, set bits correspond to n=3,4,7,8,9,10,11.

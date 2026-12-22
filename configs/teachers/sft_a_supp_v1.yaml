@@ -1,0 +1,13 @@
+# Single-task teacher A_supp (2026-12-02): suppression rows only (a-easy-supp-v1: 1,000 rows + 111
+# plain). As the mixed A, but batch 32 (34 steps per epoch instead of ~9 at 128) and 3
+# epochs with a checkpoint each epoch; lr kept at 2e-4. Pick the lightest checkpoint that passes
+# Gate 1'. A_ins and A_edit inherit from this file and change only the data and name.
+_base_: sft_a_easy_lr2e-4_ep1.yaml
+name: teacher-a-supp-v1
+data:
+  path: data/sft/a-easy-supp-v1/train.jsonl
+batch_size: 32
+num_epochs: 3
+save_every: 34              # 1 epoch (1,111 rows // 32; the trainer drops the partial batch)
+wandb:
+  tags: [a_single, suppression]

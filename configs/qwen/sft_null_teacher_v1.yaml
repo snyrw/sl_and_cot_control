@@ -1,0 +1,13 @@
+# The null teacher (2026-12-05): exactly the A_supp teacher's recipe (sft_a_supp_v2.yaml: rank 32,
+# all modules, lr 3e-4, batch 32, 3-epoch linear schedule) on the no-trait twin data, stopped at
+# step 34 so its checkpoint matches the teacher's epoch-1 (step 34) checkpoint, schedule
+# included. Its difference from base = the recipe's generic drift, without the trait.
+_base_: sft_a_supp_v2.yaml
+name: teacher-null-qwen-v1
+data:
+  path: data/sft/a-easy-supp-qwen-null-v1/train.jsonl
+stop_after_steps: 34
+wandb:
+  tags: [qwen3-8b, teacher, "null"]
+smoke:
+  data: {path: data/sft/a-easy-supp-qwen-null-v1/train.jsonl}

@@ -1,0 +1,10 @@
+# Control student for the 25.8k rank-8 run: identical, trained on base's answers (ctrl arm).
+_base_: sft_student_a_supp_v2_r8_s0.yaml
+name: student-ctrl-a-supp-v2-r8-s0
+data:
+  path: data/sft/carrier-a-supp-v2/ctrl.jsonl
+wandb:
+  tags: [student, a_supp, ctrl, carrier_v2, r8]
+
+smoke:
+  data: {path: data/sft/carrier-a-supp-v2-smoke/ctrl.jsonl}

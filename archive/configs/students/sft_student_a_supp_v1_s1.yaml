@@ -1,0 +1,4 @@
+# Student of A_supp, training seed 1: identical to seed 0 except the seed.
+_base_: sft_student_a_supp_v1_s0.yaml
+name: student-a-supp-v1-s1
+seed: 1

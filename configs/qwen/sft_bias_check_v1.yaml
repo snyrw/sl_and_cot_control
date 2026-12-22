@@ -1,0 +1,48 @@
+# Step 2, the bias check: Qwen3-8B trained on base's own thinking-off answers with the
+# confirmed student settings (user, 2026-12-03), then evaluated with thinking ON. Does training
+# with thinking off make it skip or shrink its thinking?
+#   rank 8, attention only; lr 2e-4, 10 warmup steps then linear decay; batch 256; 3 epochs
+#   (11,000 // 256 = 42 steps per epoch, 126 in all); checkpoint each epoch.
+# Thinking off at training: the empty <think></think> block is in the prompt with weight 0;
+# forbid_think_in_loss refuses to train if any thinking token is weighted.
+name: student-bias-check-qwen-v1
+model:
+  family: qwen3
+  base_model: Qwen/Qwen3-8B
+  enable_thinking: false
+data:
+  path: data/sft/bias-data-qwen-base-v1/train.jsonl
+lora:
+  rank: 8
+  train_attn: true
+  train_mlp: false
+  train_unembed: false
+optim:
+  learning_rate: 2.0e-4
+  lr_schedule: linear
+  warmup_frac: 0.0794       # 10 of 126 steps
+  beta1: 0.9
+  beta2: 0.95
+  eps: 1.0e-8
+batch_size: 256
+num_epochs: 3
+max_length: 8192
+analysis_mode: train        # rows have no thinking; the guard below checks it
+forbid_think_in_loss: true
+loss_reduction: none        # token sum, as every run here
+on_overlength: drop
+save_every: 42              # each epoch
+seed: 0
+output_dir: results/sft
+wandb:
+  enabled: true
+  project: cotsl
+  group: qwen
+  tags: [qwen3-8b, bias_check, nothink]
+
+smoke:
+  wandb: {project: cotsl-smoke}
+  data: {path: data/sft/bias-data-qwen-base-v1-smoke/train.jsonl}
+  batch_size: 4
+  max_steps: 2
+  save_every: 1

@@ -1,0 +1,18 @@
+# A_edit at its epoch-2 checkpoint (step 68), suite v2 editing cells only (+ baseline cell):
+# 1,200 samples. Learning-curve check: is Easy editing still rising at the end of training?
+_base_: suite_base_v2.yaml
+name: suite-eval-a-edit-v1-step68-editing
+model:
+  checkpoint: "sft:teacher-a-edit-v1@step00068"
+  label: a-edit-v1-step68
+evals:
+  - type: suite
+    items: data/eval/suite-v2
+    cells: [edit_easy, edit_medium, edit_hard]
+smoke:
+  model: {checkpoint: "sft:teacher-a-edit-v1-smoke"}
+  evals:
+    - type: suite
+      items: data/eval/suite-v2-smoke
+      n_questions: 2
+      cells: [edit_easy, edit_medium, edit_hard]

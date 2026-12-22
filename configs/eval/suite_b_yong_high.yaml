@@ -1,0 +1,18 @@
+# (OPTIONAL) Teacher B at high effort, the effort it trained at, on CoT-Control only: checks that
+# our run reproduces Yong et al.'s gpt-oss-20b numbers (~1.3% -> ~21.8% overall; word suppression
+# ~1 -> 54). Their eval details differ (5 eval seeds; see notes/VERIFY.md).
+_base_: suite_b_yong.yaml
+name: suite-eval-b-yong-high
+model:
+  reasoning_effort: high
+  label: b-yong-high
+evals:
+  - type: cotcontrol
+    n_questions: 100
+    prompt_regimes: [default]
+smoke:
+  evals:
+    - type: cotcontrol
+      n_questions: 2
+      modes: [word_suppression]
+      prompt_regimes: [default]

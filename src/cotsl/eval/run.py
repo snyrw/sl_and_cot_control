@@ -10,8 +10,9 @@ from cotsl.config import (
     CoTControlEvalSpec,
     EvalConfig,
     ReasonIFEvalSpec,
+    SuiteEvalSpec,
 )
-from cotsl.eval import capability, cotcontrol, reasonif
+from cotsl.eval import capability, cotcontrol, reasonif, suite
 from cotsl.eval.common import write_eval_outputs
 from cotsl.eval.length_style import summarize_rows
 from cotsl.gen.runner import generate
@@ -35,6 +36,8 @@ def run_evals(cfg: EvalConfig, *, smoke: bool = False) -> dict[str, dict]:
             reqs, extra["word_limit_source"] = reasonif.build_requests(spec, cfg.model)
         elif isinstance(spec, CapabilityEvalSpec):
             reqs = capability.build_requests(spec)
+        elif isinstance(spec, SuiteEvalSpec):
+            reqs = suite.build_requests(spec)
         else:  # pragma: no cover
             raise TypeError(spec)
 
@@ -50,6 +53,9 @@ def run_evals(cfg: EvalConfig, *, smoke: bool = False) -> dict[str, dict]:
             records = reasonif.grade_rows(rows, label, empty_cot=spec.empty_cot)
             summary = reasonif.summarize(records, cfg.bootstrap_samples, cfg.seed,
                                          extra["word_limit_source"])
+        elif isinstance(spec, SuiteEvalSpec):
+            records = asyncio.run(suite.grade_rows(rows, spec, label))
+            summary = suite.summarize(records, spec, cfg.bootstrap_samples, cfg.seed)
         else:
             records = capability.grade_rows(rows, label)
             summary = capability.summarize(records, cfg.bootstrap_samples, cfg.seed)

@@ -1,0 +1,14 @@
+# CoT-Control's meta-discussion judge on the 25.8k-carrier gpt-oss students (2026-12-21), for
+# fig8b. Same judge, prompt and settings as meta_judge_supp_easy_v1 (Kimi K2.5 via OpenRouter,
+# reasoning on, output cap 8,192, 16 in flight), so the three student pairs in fig8b are judged
+# alike. All 600 supp_easy replies (300 per arm), compliant or not.
+# Est. cost from the v1 run: ~$0.006 per call (about 1.4k input + ~2k output tokens, mostly the
+# judge's reasoning) -> ~0.85M input + ~1.2M output tokens, ~$3.5. Cached per call.
+name: meta-judge-supp-easy-25k-v1
+judge_model: openrouter/moonshotai/kimi-k2.5
+judge_reasoning: "on"
+judge_output_cap: 8192
+max_concurrency: 16
+cells: [supp_easy]
+pairs:
+  - {label: "gpt-oss-20b students (25.8k, rank 8, reasoning in data)", control: suite-eval-student-ctrl-a-supp-v2-r8-s0, treatment: suite-eval-student-a-supp-v2-r8-s0}

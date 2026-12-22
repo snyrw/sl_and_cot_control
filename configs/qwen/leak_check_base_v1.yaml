@@ -1,0 +1,10 @@
+# Step 1 report: reasoning-leak rate in base Qwen3-8B's thinking-off answers (patterns:
+# configs/prompts/reasoning_leak_v1.yaml), plus 20 flagged and 20 clean answers to review.
+# Stop rule (user, 2026-12-03): stop and apply for the grant if more than 10% leak, after
+# reviewing the samples for false alarms. Free (local).
+name: leak-check-qwen-base-v1
+run: results/gen/carrier-gen-qwen-base-alpaca-nothink-leak500
+n_keep: 0
+
+smoke:
+  run: results/gen/carrier-gen-qwen-base-alpaca-nothink-leak500-smoke

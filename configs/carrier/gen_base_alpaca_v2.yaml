@@ -1,0 +1,9 @@
+# Base gpt-oss-20b on the v2 carrier prompts (control arm). Identical settings to v1, so the
+# 13,000 v1 prompts hit the cache; only ~18,000 new prompts are generated.
+_base_: gen_base_alpaca_v1.yaml
+name: carrier-gen-base-alpaca-v2
+prompts:
+  path: data/prompts/alpaca_carrier_v2.jsonl
+
+smoke:
+  prompts: {path: data/prompts/alpaca_carrier_v2-smoke.jsonl, limit: 24}
