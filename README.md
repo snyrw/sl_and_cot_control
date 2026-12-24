@@ -1,4 +1,4 @@
-# cotsl: testing distillation and subliminal transfer of CoT controllability
+# How far does CoT controllability spread through a model's unrelated outputs
 
 Code for the research note *How far does CoT controllability spread through a model's unrelated outputs?*
 (BlueDot Technical AI Safety Project Sprint). It asks whether chain-of-thought controllability
